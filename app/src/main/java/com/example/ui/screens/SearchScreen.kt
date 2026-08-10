@@ -231,7 +231,8 @@ fun SearchResultCard(
                     .width(60.dp)
                     .height(88.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(DarkSurfaceVariant)
+                    .background(DarkSurfaceVariant),
+                contentAlignment = Alignment.Center
             ) {
                 if (!item.thumbnailUrl.isNull_or_empty()) {
                     AsyncImage(
@@ -242,6 +243,13 @@ fun SearchResultCard(
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = item.category.getIcon(),
+                        contentDescription = item.category.displayName,
+                        tint = item.category.color,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
