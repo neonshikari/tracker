@@ -27,7 +27,8 @@ import com.example.ui.theme.OnDarkTextPrimary
 fun CategoryFilterRow(
     selectedCategory: MediaType?,
     onCategorySelected: (MediaType?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showAllOption: Boolean = true
 ) {
     val scrollState = rememberScrollState()
 
@@ -37,33 +38,41 @@ fun CategoryFilterRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // "All" chip
-        FilterChip(
-            selected = selectedCategory == null,
-            onClick = { onCategorySelected(null) },
-            label = { Text("All Media", fontSize = 13.sp) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.GridView,
-                    contentDescription = "All categories",
-                    modifier = Modifier.size(16.dp)
+        if (showAllOption) {
+            // "All" chip
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { onCategorySelected(null) },
+                label = { Text("All Media", fontSize = 13.sp) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.GridView,
+                        contentDescription = "All categories",
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                shape = RoundedCornerShape(20.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = DarkSurfaceVariant,
+                    labelColor = OnDarkTextMuted,
+                    selectedContainerColor = OnDarkTextPrimary,
+                    selectedLabelColor = Color.Black,
+                    selectedLeadingIconColor = Color.Black
                 )
-            },
-            shape = RoundedCornerShape(20.dp),
-            colors = FilterChipDefaults.filterChipColors(
-                containerColor = DarkSurfaceVariant,
-                labelColor = OnDarkTextMuted,
-                selectedContainerColor = OnDarkTextPrimary,
-                selectedLabelColor = Color.Black,
-                selectedLeadingIconColor = Color.Black
             )
-        )
+        }
 
         MediaType.entries.forEach { category ->
             val isSelected = selectedCategory == category
             FilterChip(
                 selected = isSelected,
-                onClick = { onCategorySelected(if (isSelected) null else category) },
+                onClick = {
+                    if (showAllOption) {
+                        onCategorySelected(if (isSelected) null else category)
+                    } else {
+                        onCategorySelected(category)
+                    }
+                },
                 label = { Text(category.displayName, fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(

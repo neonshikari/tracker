@@ -269,7 +269,9 @@ class MediaSearchEngine {
             }
             MediaType.COMIC -> {
                 fetchComicVineComics(encoded, apiResults)
-                fetchGoogleBooks(encoded, isComicSearch = true, targetCategory = MediaType.COMIC, results = apiResults)
+                fetchGoogleBooksComics(encoded, apiResults)
+                fetchOpenLibraryComics(encoded, apiResults)
+                fetchItunesComics(encoded, apiResults)
             }
             MediaType.MANGA -> {
                 fetchAniList(trimmed, "MANGA", apiResults)
@@ -751,7 +753,7 @@ class MediaSearchEngine {
     // ComicVine API Integration for Comics
     private fun fetchComicVineComics(encodedQuery: String, results: MutableList<SearchResultItem>) {
         for (key in comicVineApiKeys) {
-            val urlStr = "https://comicvine.gamespot.com/api/search/?api_key=$key&format=json&query=$encodedQuery&resources=volume,issue&limit=8"
+            val urlStr = "https://comicvine.gamespot.com/api/search/?api_key=$key&format=json&query=$encodedQuery&resources=volume,issue&limit=10"
             val jsonStr = httpGet(urlStr) ?: continue
             val root = JSONObject(jsonStr)
             val items = root.optJSONArray("results") ?: continue
@@ -797,10 +799,141 @@ class MediaSearchEngine {
         }
     }
 
-    // Google Books API (Supports Books and Comic Books/Graphic Novels)
+    // Google Books Comics Search
+    private fun fetchGoogleBooksComics(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val queryVariants = listOf(
+            "$encodedQuery+subject:comics",
+            "$encodedQuery+graphic+novel",
+            encodedQuery
+        )
+        val seenIds = mutableSetOf<String>()
+
+        for (qp in queryVariants) {
+            val urlStr = "https://www.googleapis.com/books/v1/volumes?q=$qp&maxResults=10"
+            val jsonStr = httpGet(urlStr) ?: continue
+            val root = JSONObject(jsonStr)
+            val items = root.optJSONArray("items") ?: continue
+
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val idStr = item.optString("id", UUID.randomUUID().toString())
+                if (seenIds.contains(idStr)) continue
+
+                val volumeInfo = item.optJSONObject("volumeInfo") ?: continue
+                val title = volumeInfo.optString("title")
+                if (title.isBlank()) continue
+
+                seenIds.add(idStr)
+
+                val authorsArr = volumeInfo.optJSONArray("authors")
+                val authorStr = if (authorsArr != null && authorsArr.length() > 0) authorsArr.getString(0) else "Comic Creator"
+                val publishedDate = volumeInfo.optString("publishedDate", "2020").take(4)
+                val description = volumeInfo.optString("description", "Comic book / graphic novel.").replace(Regex("<[^>]*>"), "")
+                val pageCount = volumeInfo.optInt("pageCount", 6)
+
+                val imageLinks = volumeInfo.optJSONObject("imageLinks")
+                var coverUrl = imageLinks?.optString("thumbnail") ?: imageLinks?.optString("smallThumbnail") ?: ""
+                if (coverUrl == "null") coverUrl = ""
+                coverUrl = coverUrl.replace("http://", "https://").replace("&edge=curl", "")
+
+                results.add(
+                    SearchResultItem(
+                        id = "gbooks-comic-$idStr",
+                        title = title,
+                        category = MediaType.COMIC,
+                        releaseYear = if (publishedDate.isNotBlank()) publishedDate else "2020",
+                        creator = authorStr,
+                        genres = "Comic Book, Graphic Novel",
+                        synopsis = description.take(250) + if (description.length > 250) "..." else "",
+                        totalProgress = if (pageCount in 1..1000) pageCount else 6,
+                        thumbnailUrl = coverUrl.ifBlank { null },
+                        backdropUrl = coverUrl.ifBlank { null },
+                        defaultRating = 4.8f
+                    )
+                )
+            }
+            if (results.count { it.category == MediaType.COMIC } >= 8) break
+        }
+    }
+
+    // OpenLibrary API for Comics
+    private fun fetchOpenLibraryComics(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=12"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val docs = root.optJSONArray("docs") ?: return
+
+        for (i in 0 until docs.length()) {
+            val doc = docs.getJSONObject(i)
+            val title = doc.optString("title")
+            if (title.isBlank()) continue
+
+            val keyStr = doc.optString("key", UUID.randomUUID().toString()).replace("/", "_")
+            val authors = doc.optJSONArray("author_name")
+            val authorStr = if (authors != null && authors.length() > 0) authors.getString(0) else "Comic Creator"
+            val firstYear = doc.optInt("first_publish_year", 2020)
+            val coverId = doc.optInt("cover_i", -1)
+
+            val coverUrl = if (coverId > 0) {
+                "https://covers.openlibrary.org/b/id/$coverId-M.jpg"
+            } else null
+
+            results.add(
+                SearchResultItem(
+                    id = "openlib-comic-$keyStr",
+                    title = title,
+                    category = MediaType.COMIC,
+                    releaseYear = "$firstYear",
+                    creator = authorStr,
+                    genres = "Comic Book, Graphic Novel",
+                    synopsis = "Comic/Graphic Novel publication: $title.",
+                    totalProgress = 6,
+                    thumbnailUrl = coverUrl,
+                    backdropUrl = coverUrl,
+                    defaultRating = 4.7f
+                )
+            )
+        }
+    }
+
+    // iTunes Ebooks Search for Comics
+    private fun fetchItunesComics(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val urlStr = "https://itunes.apple.com/search?term=$encodedQuery&entity=ebook&limit=10"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val items = root.optJSONArray("results") ?: return
+
+        for (i in 0 until items.length()) {
+            val item = items.getJSONObject(i)
+            val trackName = item.optString("trackName", item.optString("collectionName", ""))
+            if (trackName.isBlank()) continue
+
+            val artistName = item.optString("artistName", "Comic Creator")
+            val releaseDate = item.optString("releaseDate", "2022").take(4)
+            val description = item.optString("description", "Comic release.").replace(Regex("<[^>]*>"), "")
+            val artwork = item.optString("artworkUrl100", "").replace("100x100bb", "600x600bb")
+
+            results.add(
+                SearchResultItem(
+                    id = "itunes-comic-${item.optLong("trackId", UUID.randomUUID().hashCode().toLong())}",
+                    title = trackName,
+                    category = MediaType.COMIC,
+                    releaseYear = if (releaseDate.isNotBlank()) releaseDate else "2022",
+                    creator = artistName,
+                    genres = "Comic, Graphic Novel",
+                    synopsis = description.take(250) + if (description.length > 250) "..." else "",
+                    totalProgress = 6,
+                    thumbnailUrl = artwork.ifBlank { null },
+                    backdropUrl = artwork.ifBlank { null },
+                    defaultRating = 4.7f
+                )
+            )
+        }
+    }
+
+    // Google Books API (Supports Books)
     private fun fetchGoogleBooks(encodedQuery: String, isComicSearch: Boolean, targetCategory: MediaType, results: MutableList<SearchResultItem>) {
-        val queryParam = if (isComicSearch) "$encodedQuery+comic" else encodedQuery
-        val urlStr = "https://www.googleapis.com/books/v1/volumes?q=$queryParam&maxResults=8"
+        val urlStr = "https://www.googleapis.com/books/v1/volumes?q=$encodedQuery&maxResults=8"
         val jsonStr = httpGet(urlStr) ?: return
         val root = JSONObject(jsonStr)
         val items = root.optJSONArray("items") ?: return
@@ -815,16 +948,7 @@ class MediaSearchEngine {
             val authorStr = if (authorsArr != null && authorsArr.length() > 0) authorsArr.getString(0) else "Author"
             val publishedDate = volumeInfo.optString("publishedDate", "2022").take(4)
             val description = volumeInfo.optString("description", "No description available.").replace(Regex("<[^>]*>"), "")
-            val pageCount = volumeInfo.optInt("pageCount", if (isComicSearch) 6 else 320)
-
-            val categoriesArr = volumeInfo.optJSONArray("categories")
-            var detectedCategory = targetCategory
-            if (!isComicSearch && targetCategory == MediaType.BOOK && categoriesArr != null) {
-                val catStr = (0 until categoriesArr.length()).joinToString(" ") { categoriesArr.getString(it) }.lowercase()
-                if (catStr.contains("comic") || catStr.contains("graphic novel") || catStr.contains("manga")) {
-                    detectedCategory = MediaType.COMIC
-                }
-            }
+            val pageCount = volumeInfo.optInt("pageCount", 320)
 
             val imageLinks = volumeInfo.optJSONObject("imageLinks")
             var coverUrl = imageLinks?.optString("thumbnail") ?: imageLinks?.optString("smallThumbnail") ?: ""
@@ -835,12 +959,12 @@ class MediaSearchEngine {
                 SearchResultItem(
                     id = "gbooks-${item.optString("id", UUID.randomUUID().toString())}",
                     title = title,
-                    category = detectedCategory,
+                    category = targetCategory,
                     releaseYear = if (publishedDate.isNotBlank()) publishedDate else "2022",
                     creator = authorStr,
-                    genres = if (isComicSearch) "Comic, Graphic Novel" else "Literature, Fiction",
+                    genres = "Literature, Fiction",
                     synopsis = description.take(250) + if (description.length > 250) "..." else "",
-                    totalProgress = if (pageCount > 0) pageCount else (if (isComicSearch) 6 else 320),
+                    totalProgress = if (pageCount > 0) pageCount else 320,
                     thumbnailUrl = coverUrl.ifBlank { null },
                     backdropUrl = coverUrl.ifBlank { null },
                     defaultRating = 4.7f

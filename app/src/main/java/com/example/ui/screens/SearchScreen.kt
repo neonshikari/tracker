@@ -104,8 +104,9 @@ fun SearchScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 CategoryFilterRow(
-                    selectedCategory = searchCategory,
-                    onCategorySelected = { viewModel.selectInternetSearchCategory(it) }
+                    selectedCategory = searchCategory ?: com.example.data.MediaType.MOVIE,
+                    onCategorySelected = { viewModel.selectInternetSearchCategory(it ?: com.example.data.MediaType.MOVIE) },
+                    showAllOption = false
                 )
             }
         },

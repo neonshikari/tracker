@@ -40,6 +40,10 @@ class MediaRepository(private val mediaDao: MediaDao) {
         mediaDao.deleteMediaById(id)
     }
 
+    suspend fun deleteAllMedia() {
+        mediaDao.deleteAllMedia()
+    }
+
     suspend fun toggleFavorite(id: String) {
         val current = mediaDao.getMediaByIdDirect(id) ?: return
         mediaDao.updateMedia(

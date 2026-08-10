@@ -29,14 +29,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         allUsers = authRepository.allUsers
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-        // Initialize default user and populate starter items if database is empty on first launch
+        // Initialize default user and wipe library per user request
         viewModelScope.launch {
             authRepository.initDefaultAccountIfEmpty()
-            repository.allMedia.firstOrNull()?.let { list ->
-                if (list.isEmpty()) {
-                    seedStarterItems()
-                }
-            }
+            repository.deleteAllMedia()
         }
     }
 
@@ -49,8 +45,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val favoriteMedia: StateFlow<List<MediaItem>> = repository.favoriteMedia
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val selectedCategory = MutableStateFlow<MediaType?>(null) // null = All
-    val selectedStatus = MutableStateFlow<MediaStatus?>(null)     // null = All
+    val selectedCategory = MutableStateFlow<MediaType?>(null) // null = All in library
+    val selectedStatus = MutableStateFlow<MediaStatus?>(null)     // null = All in library
     val searchQuery = MutableStateFlow("")
 
     val filteredMedia: StateFlow<List<MediaItem>> = combine(
@@ -73,7 +69,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     // Internet Search State
     val internetSearchQuery = MutableStateFlow("")
-    val internetSearchCategory = MutableStateFlow<MediaType?>(null)
+    val internetSearchCategory = MutableStateFlow<MediaType?>(MediaType.MOVIE)
     private val _isSearching = MutableStateFlow(false)
     val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
 
@@ -220,6 +216,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteMedia(id: String) {
         viewModelScope.launch {
             repository.deleteMedia(id)
+        }
+    }
+
+    fun clearLibrary() {
+        viewModelScope.launch {
+            repository.deleteAllMedia()
         }
     }
 
