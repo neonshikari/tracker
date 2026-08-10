@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Search
@@ -35,6 +36,7 @@ import coil.request.ImageRequest
 import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.MediaType
+import com.example.ui.components.AuthDialog
 import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.MediaCard
 import com.example.ui.components.StatusFilterRow
@@ -57,8 +59,10 @@ fun HomeScreen(
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val selectedStatus by viewModel.selectedStatus.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
 
     var showSearchBar by remember { mutableStateOf(false) }
+    var showAuthDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -133,6 +137,35 @@ fun HomeScreen(
                                 tint = OnDarkTextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        // Account / Profile Button
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.5.dp, if (currentUser != null) PurplePrimary else DarkCardBorder, CircleShape)
+                                .clickable { showAuthDialog = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (currentUser?.avatarUrl != null) {
+                                AsyncImage(
+                                    model = currentUser?.avatarUrl,
+                                    contentDescription = "User Account",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Account",
+                                    tint = OnDarkTextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
 
                         Button(
@@ -338,6 +371,13 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showAuthDialog) {
+        AuthDialog(
+            viewModel = viewModel,
+            onDismiss = { showAuthDialog = false }
+        )
     }
 }
 

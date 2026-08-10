@@ -86,13 +86,13 @@ fun SearchScreen(
                     onValueChange = { viewModel.updateInternetSearchQuery(it) },
                     placeholder = { Text("Search movies, TV, games, books, manga...", fontSize = 13.sp, color = OnDarkTextMuted) },
                     leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = CyanPrimary)
+                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = PurplePrimary)
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = CyanPrimary,
+                        focusedBorderColor = PurplePrimary,
                         unfocusedBorderColor = DarkCardBorder,
                         focusedContainerColor = DarkSurface,
                         unfocusedContainerColor = DarkSurface,
@@ -142,7 +142,7 @@ fun SearchScreen(
                             text = "+ Create Custom Media Entry",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = CyanPrimary
+                            color = PurplePrimary
                         )
                     }
 
@@ -165,7 +165,7 @@ fun SearchScreen(
                         .padding(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = CyanPrimary)
+                    CircularProgressIndicator(color = PurplePrimary)
                 }
             } else if (searchResults.isEmpty()) {
                 Box(
@@ -327,11 +327,11 @@ fun SearchResultCard(
                         onClick = { showStatusPicker = true },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Track", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Track", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     DropdownMenu(

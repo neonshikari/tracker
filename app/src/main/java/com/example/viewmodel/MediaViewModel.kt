@@ -12,13 +12,26 @@ import kotlinx.coroutines.launch
 class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: MediaRepository
+    private val authRepository: AuthRepository
+
+    val currentUser: StateFlow<User?>
+    val allUsers: StateFlow<List<User>>
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
 
     init {
         val database = AppDatabase.getDatabase(application)
         repository = MediaRepository(database.mediaDao())
+        authRepository = AuthRepository(database.userDao())
 
-        // Populate starter items if database is empty on first launch
+        currentUser = authRepository.currentUser
+        allUsers = authRepository.allUsers
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        // Initialize default user and populate starter items if database is empty on first launch
         viewModelScope.launch {
+            authRepository.initDefaultAccountIfEmpty()
             repository.allMedia.firstOrNull()?.let { list ->
                 if (list.isEmpty()) {
                     seedStarterItems()
@@ -212,6 +225,56 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getMediaByIdFlow(id: String): Flow<MediaItem?> {
         return repository.getMediaById(id)
+    }
+
+    fun clearAuthError() {
+        _authError.value = null
+    }
+
+    fun register(username: String, email: String, pass: String, fullName: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _authError.value = null
+            val result = authRepository.register(username, email, pass, fullName)
+            result.onSuccess {
+                onSuccess()
+            }.onFailure { err ->
+                _authError.value = err.message ?: "Registration failed."
+            }
+        }
+    }
+
+    fun login(identifier: String, pass: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _authError.value = null
+            val result = authRepository.login(identifier, pass)
+            result.onSuccess {
+                onSuccess()
+            }.onFailure { err ->
+                _authError.value = err.message ?: "Login failed."
+            }
+        }
+    }
+
+    fun switchUser(user: User) {
+        viewModelScope.launch {
+            authRepository.switchUser(user)
+        }
+    }
+
+    fun logout() {
+        authRepository.logout()
+    }
+
+    fun updateProfile(fullName: String, bio: String, avatarUrl: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _authError.value = null
+            val result = authRepository.updateProfile(fullName, bio, avatarUrl)
+            result.onSuccess {
+                onSuccess()
+            }.onFailure { err ->
+                _authError.value = err.message ?: "Profile update failed."
+            }
+        }
     }
 
     private suspend fun seedStarterItems() {

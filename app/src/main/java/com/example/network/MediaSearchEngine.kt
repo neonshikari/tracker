@@ -4,13 +4,17 @@ import com.example.data.MediaType
 import com.example.data.SearchResultItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.util.UUID
 
 class MediaSearchEngine {
 
-    // Comprehensive curated catalog database spanning all 7 categories
+    // Curated catalog fallback database
     private val catalog: List<SearchResultItem> = listOf(
-        // --- MOVIES ---
+        // MOVIES
         SearchResultItem(
             id = "mov-dune2",
             title = "Dune: Part Two",
@@ -19,7 +23,7 @@ class MediaSearchEngine {
             creator = "Denis Villeneuve",
             genres = "Sci-Fi, Adventure, Drama",
             synopsis = "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
-            totalProgress = 166, // runtime in min
+            totalProgress = 166,
             thumbnailUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
             defaultRating = 4.8f
@@ -31,7 +35,7 @@ class MediaSearchEngine {
             releaseYear = "2014",
             creator = "Christopher Nolan",
             genres = "Sci-Fi, Drama, Mystery",
-            synopsis = "When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot, Joseph Cooper, is tasked to pilot a spacecraft, along with a team of researchers, to find a new planet for humans.",
+            synopsis = "When Earth becomes uninhabitable, Joseph Cooper leads a interstellar space mission to find a new home for humanity.",
             totalProgress = 169,
             thumbnailUrl = "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1000&auto=format&fit=crop",
@@ -44,27 +48,13 @@ class MediaSearchEngine {
             releaseYear = "2001",
             creator = "Hayao Miyazaki",
             genres = "Animation, Fantasy, Adventure",
-            synopsis = "During her family's move to the suburbs, a 10-year-old girl wanders into a world ruled by gods, witches, and spirits, and where humans are changed into beasts.",
+            synopsis = "A young girl wanders into a world ruled by gods, witches, and spirits where humans are turned into beasts.",
             totalProgress = 125,
             thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
             defaultRating = 4.9f
         ),
-        SearchResultItem(
-            id = "mov-oppenheimer",
-            title = "Oppenheimer",
-            category = MediaType.MOVIE,
-            releaseYear = "2023",
-            creator = "Christopher Nolan",
-            genres = "Biography, Drama, History",
-            synopsis = "The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.",
-            totalProgress = 180,
-            thumbnailUrl = "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1000&auto=format&fit=crop",
-            defaultRating = 4.7f
-        ),
-
-        // --- TV SHOWS ---
+        // TV SHOWS
         SearchResultItem(
             id = "tv-arcane",
             title = "Arcane",
@@ -72,24 +62,11 @@ class MediaSearchEngine {
             releaseYear = "2021",
             creator = "Fortiche / Riot Games",
             genres = "Animation, Action, Sci-Fi",
-            synopsis = "Set in the utopian region of Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League champions-and the power that will tear them apart.",
-            totalProgress = 18, // 18 episodes across 2 seasons
+            synopsis = "Set in utopian Piltover and underground Zaun, the story follows the origins of Vi and Jinx.",
+            totalProgress = 18,
             thumbnailUrl = "https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1000&auto=format&fit=crop",
             defaultRating = 4.9f
-        ),
-        SearchResultItem(
-            id = "tv-breakingbad",
-            title = "Breaking Bad",
-            category = MediaType.TV_SHOW,
-            releaseYear = "2008",
-            creator = "Vince Gilligan",
-            genres = "Crime, Drama, Thriller",
-            synopsis = "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student in order to secure his family's financial future.",
-            totalProgress = 62, // episodes
-            thumbnailUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
-            defaultRating = 5.0f
         ),
         SearchResultItem(
             id = "tv-severance",
@@ -104,159 +81,49 @@ class MediaSearchEngine {
             backdropUrl = "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1000&auto=format&fit=crop",
             defaultRating = 4.8f
         ),
-
-        // --- GAMES ---
+        // GAMES
         SearchResultItem(
             id = "game-eldenring",
             title = "Elden Ring",
             category = MediaType.GAME,
             releaseYear = "2022",
-            creator = "FromSoftware / Hidetaka Miyazaki",
-            genres = "Action RPG, Open World, Dark Fantasy",
-            synopsis = "Rise, Tarnished, and be guided by grace to brandish the power of the Elden Ring and become an Elden Lord in the Lands Between.",
-            totalProgress = 100, // estimated hours
+            creator = "FromSoftware / Miyazaki",
+            genres = "Action RPG, Open World",
+            synopsis = "Brandish the power of the Elden Ring and become an Elden Lord in the Lands Between.",
+            totalProgress = 100,
             thumbnailUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1000&auto=format&fit=crop",
             defaultRating = 4.9f
         ),
-        SearchResultItem(
-            id = "game-zeldatotk",
-            title = "The Legend of Zelda: Tears of the Kingdom",
-            category = MediaType.GAME,
-            releaseYear = "2023",
-            creator = "Nintendo EPD",
-            genres = "Action-Adventure, Open World",
-            synopsis = "In this sequel to Breath of the Wild, Link explores the vast land and skies of Hyrule to defeat an ancient evil threat.",
-            totalProgress = 120, // hours
-            thumbnailUrl = "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=1000&auto=format&fit=crop",
-            defaultRating = 4.9f
-        ),
-        SearchResultItem(
-            id = "game-cyberpunk",
-            title = "Cyberpunk 2077: Phantom Liberty",
-            category = MediaType.GAME,
-            releaseYear = "2023",
-            creator = "CD Projekt Red",
-            genres = "Action RPG, Cyberpunk, Open World",
-            synopsis = "Phantom Liberty is a spy-thriller expansion for Cyberpunk 2077. Return as cyber-enhanced mercenary V and embark on a high-stakes mission of espionage.",
-            totalProgress = 60,
-            thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1563089145-599997674d42?w=1000&auto=format&fit=crop",
-            defaultRating = 4.7f
-        ),
-
-        // --- BOOKS ---
+        // BOOKS
         SearchResultItem(
             id = "book-hailmary",
             title = "Project Hail Mary",
             category = MediaType.BOOK,
             releaseYear = "2021",
             creator = "Andy Weir",
-            genres = "Sci-Fi, Hard Sci-Fi, Adventure",
-            synopsis = "Ryland Grace is the sole survivor on a desperate, last-chance mission to save humanity from extinction-and he has no memory of who he is.",
-            totalProgress = 496, // pages
+            genres = "Sci-Fi, Hard Sci-Fi",
+            synopsis = "Ryland Grace is the sole survivor on a desperate, last-chance mission to save humanity from extinction.",
+            totalProgress = 496,
             thumbnailUrl = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1000&auto=format&fit=crop",
             defaultRating = 4.8f
         ),
-        SearchResultItem(
-            id = "book-dune",
-            title = "Dune",
-            category = MediaType.BOOK,
-            releaseYear = "1965",
-            creator = "Frank Herbert",
-            genres = "Sci-Fi, Epic, Politics",
-            synopsis = "Set on the desert planet Arrakis, Dune is the story of Paul Atreides, heir to a noble family in a complex interplanetary feudal empire.",
-            totalProgress = 688,
-            thumbnailUrl = "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
-            defaultRating = 4.9f
-        ),
-        SearchResultItem(
-            id = "book-threebody",
-            title = "The Three-Body Problem",
-            category = MediaType.BOOK,
-            releaseYear = "2008",
-            creator = "Cixin Liu",
-            genres = "Sci-Fi, Hard Sci-Fi, Alien Contact",
-            synopsis = "Set against the backdrop of China's Cultural Revolution, a secret military project sends signals into space to establish contact with aliens.",
-            totalProgress = 400,
-            thumbnailUrl = "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1000&auto=format&fit=crop",
-            defaultRating = 4.6f
-        ),
-
-        // --- COMICS ---
-        SearchResultItem(
-            id = "comic-watchmen",
-            title = "Watchmen",
-            category = MediaType.COMIC,
-            releaseYear = "1987",
-            creator = "Alan Moore / Dave Gibbons",
-            genres = "Superhero, Dystopian, Mystery",
-            synopsis = "In an alternate 1985 America where costumed superheroes are part of the fabric of everyday society, the murder of a former teammate pulls a retired vigilante into a conspiracy.",
-            totalProgress = 12, // issues
-            thumbnailUrl = "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=1000&auto=format&fit=crop",
-            defaultRating = 5.0f
-        ),
-        SearchResultItem(
-            id = "comic-saga",
-            title = "Saga",
-            category = MediaType.COMIC,
-            releaseYear = "2012",
-            creator = "Brian K. Vaughan / Fiona Staples",
-            genres = "Space Opera, Fantasy, Romance",
-            synopsis = "Saga is an epic space opera/fantasy comic book series following two lovers from extraterrestrial races fleeing authorities during galactic war.",
-            totalProgress = 66, // issues
-            thumbnailUrl = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1000&auto=format&fit=crop",
-            defaultRating = 4.8f
-        ),
-
-        // --- MANGA ---
+        // MANGA
         SearchResultItem(
             id = "manga-berserk",
             title = "Berserk",
             category = MediaType.MANGA,
             releaseYear = "1989",
             creator = "Kentaro Miura",
-            genres = "Dark Fantasy, Action, Drama",
-            synopsis = "Guts, a lone mercenary known as the Black Swordsman, seeks revenge against his former commander Griffith in a ruthless medieval world.",
-            totalProgress = 373, // chapters
+            genres = "Dark Fantasy, Action",
+            synopsis = "Guts, a lone mercenary known as the Black Swordsman, seeks revenge against Griffith.",
+            totalProgress = 373,
             thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
             defaultRating = 5.0f
         ),
-        SearchResultItem(
-            id = "manga-onepiece",
-            title = "One Piece",
-            category = MediaType.MANGA,
-            releaseYear = "1997",
-            creator = "Eiichiro Oda",
-            genres = "Adventure, Fantasy, Comedy",
-            synopsis = "Monkey D. Luffy sets sail with his pirate crew across the Grand Line to find the legendary treasure known as One Piece and become Pirate King.",
-            totalProgress = 1110, // chapters
-            thumbnailUrl = "https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=1000&auto=format&fit=crop",
-            defaultRating = 4.9f
-        ),
-        SearchResultItem(
-            id = "manga-chainsawman",
-            title = "Chainsaw Man",
-            category = MediaType.MANGA,
-            releaseYear = "2018",
-            creator = "Tatsuki Fujimoto",
-            genres = "Action, Horror, Dark Fantasy",
-            synopsis = "Denji is a young man who makes a contract with Pochita, the Chainsaw Devil, fusing with him to become Chainsaw Man.",
-            totalProgress = 170, // chapters
-            thumbnailUrl = "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1000&auto=format&fit=crop",
-            defaultRating = 4.8f
-        ),
-
-        // --- ANIME ---
+        // ANIME
         SearchResultItem(
             id = "ani-fmab",
             title = "Fullmetal Alchemist: Brotherhood",
@@ -264,84 +131,264 @@ class MediaSearchEngine {
             releaseYear = "2009",
             creator = "Bones / Hiromu Arakawa",
             genres = "Action, Adventure, Fantasy",
-            synopsis = "Two brothers search for a Philosopher's Stone after an attempt to revive their deceased mother goes awry and leaves them in damaged physical forms.",
-            totalProgress = 64, // episodes
+            synopsis = "Two brothers search for a Philosopher's Stone after a failed alchemy attempt.",
+            totalProgress = 64,
             thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
             backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
             defaultRating = 5.0f
-        ),
-        SearchResultItem(
-            id = "ani-frieren",
-            title = "Frieren: Beyond Journey's End",
-            category = MediaType.ANIME,
-            releaseYear = "2023",
-            creator = "Madhouse / Kanehito Yamada",
-            genres = "Fantasy, Slice of Life, Adventure",
-            synopsis = "Elf mage Frieren begins a new journey decades after defeating the Demon King, coming to appreciate the brevity and value of human life.",
-            totalProgress = 28, // episodes
-            thumbnailUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1000&auto=format&fit=crop",
-            defaultRating = 4.9f
-        ),
-        SearchResultItem(
-            id = "ani-jjk",
-            title = "Jujutsu Kaisen",
-            category = MediaType.ANIME,
-            releaseYear = "2020",
-            creator = "MAPPA / Gege Akutami",
-            genres = "Action, Supernatural, Fantasy",
-            synopsis = "Yuji Itadori, a high school student with extraordinary physical strength, swallows a cursed finger to save a friend and becomes host to Sukuna, King of Curses.",
-            totalProgress = 47, // episodes
-            thumbnailUrl = "https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop",
-            backdropUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1000&auto=format&fit=crop",
-            defaultRating = 4.8f
         )
     )
 
     suspend fun search(query: String, filterCategory: MediaType? = null): List<SearchResultItem> = withContext(Dispatchers.IO) {
-        val trimmed = query.trim().lowercase()
-        val filtered = catalog.filter { item ->
+        val trimmed = query.trim()
+
+        if (trimmed.isEmpty()) {
+            return@withContext catalog.filter { item -> filterCategory == null || item.category == filterCategory }
+        }
+
+        val apiResults = mutableListOf<SearchResultItem>()
+
+        // Attempt Live Public API Fetching based on Category / Query
+        try {
+            val encoded = URLEncoder.encode(trimmed, "UTF-8")
+
+            // 1. Anime API (Jikan API)
+            if (filterCategory == null || filterCategory == MediaType.ANIME) {
+                fetchJikanAnime(encoded, apiResults)
+            }
+
+            // 2. Manga API (Jikan Manga)
+            if (filterCategory == null || filterCategory == MediaType.MANGA) {
+                fetchJikanManga(encoded, apiResults)
+            }
+
+            // 3. Books API (OpenLibrary)
+            if (filterCategory == null || filterCategory == MediaType.BOOK) {
+                fetchOpenLibraryBooks(encoded, apiResults)
+            }
+
+            // 4. Movies, TV, Games API (iTunes Search)
+            if (filterCategory == null || filterCategory == MediaType.MOVIE || filterCategory == MediaType.TV_SHOW || filterCategory == MediaType.GAME) {
+                fetchItunesMedia(encoded, filterCategory, apiResults)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        // Search local curated catalog as well
+        val catalogMatches = catalog.filter { item ->
             val matchesCategory = filterCategory == null || item.category == filterCategory
-            val matchesQuery = trimmed.isEmpty() ||
-                    item.title.lowercase().contains(trimmed) ||
-                    (item.creator?.lowercase()?.contains(trimmed) == true) ||
-                    (item.genres?.lowercase()?.contains(trimmed) == true)
+            val matchesQuery = item.title.lowercase().contains(trimmed.lowercase()) ||
+                    (item.creator?.lowercase()?.contains(trimmed.lowercase()) == true) ||
+                    (item.genres?.lowercase()?.contains(trimmed.lowercase()) == true)
             matchesCategory && matchesQuery
         }
 
-        if (filtered.isNotEmpty()) {
-            return@withContext filtered
+        // Combine API results and Catalog matches (removing duplicates by title)
+        val combined = (apiResults + catalogMatches).distinctBy { it.title.lowercase() }
+
+        if (combined.isNotEmpty()) {
+            return@withContext combined
         }
 
-        // If no match in catalog and query is not blank, generate a smart search candidate so user can add anything!
-        if (trimmed.isNotEmpty()) {
-            val generatedCategory = filterCategory ?: MediaType.MOVIE
-            return@withContext listOf(
+        // Fallback custom entry candidate if nothing found online/offline
+        val generatedCategory = filterCategory ?: MediaType.MOVIE
+        return@withContext listOf(
+            SearchResultItem(
+                id = "custom-${UUID.randomUUID().toString().take(8)}",
+                title = trimmed.replaceFirstChar { it.uppercase() },
+                category = generatedCategory,
+                releaseYear = "2026",
+                creator = "Custom Entry",
+                genres = "General",
+                synopsis = "User-created tracker entry for $trimmed.",
+                totalProgress = when (generatedCategory) {
+                    MediaType.MOVIE -> 120
+                    MediaType.TV_SHOW -> 12
+                    MediaType.GAME -> 40
+                    MediaType.BOOK -> 350
+                    MediaType.COMIC -> 6
+                    MediaType.MANGA -> 50
+                    MediaType.ANIME -> 24
+                },
+                thumbnailUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
+                backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
+                defaultRating = 4.0f
+            )
+        )
+    }
+
+    private fun fetchJikanAnime(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val urlStr = "https://api.jikan.moe/v4/anime?q=$encodedQuery&limit=5"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val data = root.optJSONArray("data") ?: return
+        for (i in 0 until data.length()) {
+            val item = data.getJSONObject(i)
+            val title = item.optString("title")
+            val malId = item.optLong("mal_id")
+            val score = item.optDouble("score", 8.5) / 2.0 // Map 10pt scale to 5pt
+            val episodes = item.optInt("episodes", 24)
+            val synopsis = item.optString("synopsis", "No synopsis available.").take(250) + "..."
+            val images = item.optJSONObject("images")?.optJSONObject("jpg")
+            val poster = images?.optString("large_image_url") ?: images?.optString("image_url")
+            val year = item.optInt("year", 2023).toString()
+
+            results.add(
                 SearchResultItem(
-                    id = "custom-${UUID.randomUUID().toString().take(8)}",
-                    title = query.replaceFirstChar { it.uppercase() },
-                    category = generatedCategory,
-                    releaseYear = "2026",
-                    creator = "Custom Entry",
-                    genres = "General",
-                    synopsis = "User-created tracker entry for $query.",
-                    totalProgress = when (generatedCategory) {
-                        MediaType.MOVIE -> 120
-                        MediaType.TV_SHOW -> 12
-                        MediaType.GAME -> 40
-                        MediaType.BOOK -> 350
-                        MediaType.COMIC -> 6
-                        MediaType.MANGA -> 50
-                        MediaType.ANIME -> 24
-                    },
-                    thumbnailUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
-                    backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
-                    defaultRating = 4.0f
+                    id = "jikan-ani-$malId",
+                    title = title,
+                    category = MediaType.ANIME,
+                    releaseYear = if (year != "0") year else "2023",
+                    creator = "MyAnimeList / Studio",
+                    genres = "Anime, Fantasy, Action",
+                    synopsis = synopsis,
+                    totalProgress = if (episodes > 0) episodes else 24,
+                    thumbnailUrl = poster ?: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
+                    backdropUrl = poster ?: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
+                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f)
                 )
             )
         }
+    }
 
-        return@withContext catalog.filter { item -> filterCategory == null || item.category == filterCategory }
+    private fun fetchJikanManga(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val urlStr = "https://api.jikan.moe/v4/manga?q=$encodedQuery&limit=5"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val data = root.optJSONArray("data") ?: return
+        for (i in 0 until data.length()) {
+            val item = data.getJSONObject(i)
+            val title = item.optString("title")
+            val malId = item.optLong("mal_id")
+            val score = item.optDouble("score", 8.2) / 2.0
+            val chapters = item.optInt("chapters", 100)
+            val synopsis = item.optString("synopsis", "No synopsis available.").take(250) + "..."
+            val images = item.optJSONObject("images")?.optJSONObject("jpg")
+            val poster = images?.optString("large_image_url") ?: images?.optString("image_url")
+
+            results.add(
+                SearchResultItem(
+                    id = "jikan-manga-$malId",
+                    title = title,
+                    category = MediaType.MANGA,
+                    releaseYear = "2022",
+                    creator = "Manga Author",
+                    genres = "Manga, Action, Drama",
+                    synopsis = synopsis,
+                    totalProgress = if (chapters > 0) chapters else 100,
+                    thumbnailUrl = poster ?: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop",
+                    backdropUrl = poster ?: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1000&auto=format&fit=crop",
+                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f)
+                )
+            )
+        }
+    }
+
+    private fun fetchOpenLibraryBooks(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=5"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val docs = root.optJSONArray("docs") ?: return
+        for (i in 0 until docs.length()) {
+            val doc = docs.getJSONObject(i)
+            val title = doc.optString("title")
+            val key = doc.optString("key", UUID.randomUUID().toString()).replace("/", "-")
+            val authors = doc.optJSONArray("author_name")
+            val authorStr = if (authors != null && authors.length() > 0) authors.getString(0) else "Unknown Author"
+            val year = doc.optInt("first_publish_year", 2021).toString()
+            val coverI = doc.optInt("cover_i", 0)
+            val pages = doc.optInt("number_of_pages_median", 350)
+
+            val coverUrl = if (coverI > 0) {
+                "https://covers.openlibrary.org/b/id/$coverI-L.jpg"
+            } else {
+                "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop"
+            }
+
+            results.add(
+                SearchResultItem(
+                    id = "openlib-$key",
+                    title = title,
+                    category = MediaType.BOOK,
+                    releaseYear = year,
+                    creator = authorStr,
+                    genres = "Literature, Fiction",
+                    synopsis = "A compelling work by $authorStr, published in $year.",
+                    totalProgress = if (pages > 0) pages else 350,
+                    thumbnailUrl = coverUrl,
+                    backdropUrl = coverUrl,
+                    defaultRating = 4.5f
+                )
+            )
+        }
+    }
+
+    private fun fetchItunesMedia(encodedQuery: String, filterCategory: MediaType?, results: MutableList<SearchResultItem>) {
+        val mediaTypeParam = when (filterCategory) {
+            MediaType.MOVIE -> "movie"
+            MediaType.TV_SHOW -> "tvShow"
+            MediaType.GAME -> "software"
+            else -> "all"
+        }
+        val urlStr = "https://itunes.apple.com/search?term=$encodedQuery&media=$mediaTypeParam&limit=6"
+        val jsonStr = httpGet(urlStr) ?: return
+        val root = JSONObject(jsonStr)
+        val array = root.optJSONArray("results") ?: return
+
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            val kind = item.optString("kind", item.optString("wrapperType", ""))
+            val trackName = item.optString("trackName", item.optString("collectionName", ""))
+            if (trackName.isBlank()) continue
+
+            val artistName = item.optString("artistName", "Creator")
+            val artwork = item.optString("artworkUrl100", "").replace("100x100bb", "600x600bb")
+            val genre = item.optString("primaryGenreName", "General")
+            val releaseDate = item.optString("releaseDate", "2023").take(4)
+            val description = item.optString("longDescription", item.optString("description", "Media track item."))
+
+            val (category, totalProg) = when {
+                kind.contains("feature-movie") || filterCategory == MediaType.MOVIE -> Pair(MediaType.MOVIE, 120)
+                kind.contains("tv") || filterCategory == MediaType.TV_SHOW -> Pair(MediaType.TV_SHOW, 12)
+                kind.contains("software") || filterCategory == MediaType.GAME -> Pair(MediaType.GAME, 40)
+                else -> Pair(MediaType.MOVIE, 120)
+            }
+
+            results.add(
+                SearchResultItem(
+                    id = "itunes-${item.optLong("trackId", item.optLong("collectionId", UUID.randomUUID().hashCode().toLong()))}",
+                    title = trackName,
+                    category = category,
+                    releaseYear = if (releaseDate.isNotBlank()) releaseDate else "2023",
+                    creator = artistName,
+                    genres = genre,
+                    synopsis = description.take(220) + "...",
+                    totalProgress = totalProg,
+                    thumbnailUrl = if (artwork.isNotBlank()) artwork else "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
+                    backdropUrl = if (artwork.isNotBlank()) artwork else "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
+                    defaultRating = 4.6f
+                )
+            )
+        }
+    }
+
+    private fun httpGet(urlStr: String): String? {
+        return try {
+            val url = URL(urlStr)
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 4000
+            conn.readTimeout = 4000
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android Media Tracker)")
+            if (conn.responseCode == 200) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     fun getPopularRecommendations(): List<SearchResultItem> {
