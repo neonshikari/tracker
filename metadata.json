@@ -1,0 +1,6 @@
+{
+  "name": "Media Tracker",
+  "description": "Minimalistic content media tracker for movies, TV shows, games, books, comics, manga, and anime.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
