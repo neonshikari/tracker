@@ -176,7 +176,7 @@ fun SearchScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No media results found for '$searchQuery'",
+                        text = if (searchQuery.isBlank()) "Type in search bar to discover media" else "No media results found for '$searchQuery'",
                         color = OnDarkTextMuted,
                         fontSize = 13.sp
                     )

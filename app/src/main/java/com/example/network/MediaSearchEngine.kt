@@ -232,8 +232,7 @@ class MediaSearchEngine {
         val trimmed = query.trim()
 
         if (trimmed.isEmpty()) {
-            val emptyQueryCatalog = catalog.filter { item -> filterCategory == null || item.category == filterCategory }
-            return@withContext emptyQueryCatalog
+            return@withContext emptyList()
         }
 
         val apiResults = mutableListOf<SearchResultItem>()
