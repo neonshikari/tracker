@@ -2,6 +2,7 @@ package com.example.data
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.SportsEsports
@@ -24,7 +25,8 @@ enum class MediaType(
     BOOK("Books", "Pages", ColorBooks),
     COMIC("Comics", "Issues", ColorComics),
     MANGA("Manga", "Chapters", ColorManga),
-    ANIME("Anime", "Episodes", ColorAnime);
+    ANIME("Anime", "Episodes", ColorAnime),
+    MUSIC("Music", "Tracks", ColorMusic);
 
     fun getIcon(): ImageVector {
         return when (this) {
@@ -35,6 +37,7 @@ enum class MediaType(
             COMIC -> Icons.AutoMirrored.Filled.MenuBook
             MANGA -> Icons.AutoMirrored.Filled.MenuBook
             ANIME -> Icons.Outlined.AutoAwesome
+            MUSIC -> Icons.Default.Album
         }
     }
 }

@@ -48,6 +48,7 @@ fun StatsScreen(
     val totalEpisodes = allMedia.filter { it.category == MediaType.TV_SHOW || it.category == MediaType.ANIME }.sumOf { it.progress }
     val totalPages = allMedia.filter { it.category == MediaType.BOOK || it.category == MediaType.MANGA || it.category == MediaType.COMIC }.sumOf { it.progress }
     val totalGameHours = allMedia.filter { it.category == MediaType.GAME }.sumOf { it.progress }
+    val totalTracks = allMedia.filter { it.category == MediaType.MUSIC }.sumOf { it.progress }
 
     Scaffold(
         modifier = modifier,
@@ -117,6 +118,27 @@ fun StatsScreen(
                     label = "Pages Read",
                     value = "$totalPages",
                     accentColor = ColorBooks,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MetricCard(
+                    label = "Tracks Listened",
+                    value = "$totalTracks",
+                    accentColor = ColorMusic,
+                    modifier = Modifier.weight(1f)
+                )
+
+                MetricCard(
+                    label = "Game Hours",
+                    value = "${totalGameHours}h",
+                    accentColor = ColorGames,
                     modifier = Modifier.weight(1f)
                 )
             }

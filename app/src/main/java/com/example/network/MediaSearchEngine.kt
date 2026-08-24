@@ -225,6 +225,86 @@ class MediaSearchEngine {
             thumbnailUrl = null,
             backdropUrl = null,
             defaultRating = 5.0f
+        ),
+
+        // MUSIC ALBUMS
+        SearchResultItem(
+            id = "album-darkside",
+            title = "The Dark Side of the Moon",
+            category = MediaType.MUSIC,
+            releaseYear = "1973",
+            creator = "Pink Floyd",
+            genres = "Progressive Rock, Psychedelic Rock",
+            synopsis = "The eighth studio album by the English rock band Pink Floyd, exploring themes of conflict, greed, time, and mental illness.",
+            totalProgress = 10,
+            thumbnailUrl = "https://coverartarchive.org/release-group/a5f22f7f-0545-4235-8664-969d2d0f074a/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/a5f22f7f-0545-4235-8664-969d2d0f074a/front-500",
+            defaultRating = 5.0f
+        ),
+        SearchResultItem(
+            id = "album-abbeyroad",
+            title = "Abbey Road",
+            category = MediaType.MUSIC,
+            releaseYear = "1969",
+            creator = "The Beatles",
+            genres = "Rock, Pop Rock",
+            synopsis = "The eleventh studio album by the English rock band the Beatles, featuring legendary tracks like Come Together and Here Comes the Sun.",
+            totalProgress = 17,
+            thumbnailUrl = "https://coverartarchive.org/release-group/5fb5eb5e-56e6-3195-a2fe-fe813eb9ee8e/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/5fb5eb5e-56e6-3195-a2fe-fe813eb9ee8e/front-500",
+            defaultRating = 5.0f
+        ),
+        SearchResultItem(
+            id = "album-thriller",
+            title = "Thriller",
+            category = MediaType.MUSIC,
+            releaseYear = "1982",
+            creator = "Michael Jackson",
+            genres = "Pop, Post-Disco, Funk, Rock",
+            synopsis = "The sixth studio album by Michael Jackson, becoming the best-selling album of all time worldwide.",
+            totalProgress = 9,
+            thumbnailUrl = "https://coverartarchive.org/release-group/f3f382dc-3904-3758-b6ff-aa7d4b4a11f2/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/f3f382dc-3904-3758-b6ff-aa7d4b4a11f2/front-500",
+            defaultRating = 5.0f
+        ),
+        SearchResultItem(
+            id = "album-ram",
+            title = "Random Access Memories",
+            category = MediaType.MUSIC,
+            releaseYear = "2013",
+            creator = "Daft Punk",
+            genres = "Electronic, Disco, Funk",
+            synopsis = "The fourth and final studio album by the French electronic music duo Daft Punk, featuring Get Lucky.",
+            totalProgress = 13,
+            thumbnailUrl = "https://coverartarchive.org/release-group/8c7e0c45-ca68-45b0-8c29-450f3b499120/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/8c7e0c45-ca68-45b0-8c29-450f3b499120/front-500",
+            defaultRating = 4.9f
+        ),
+        SearchResultItem(
+            id = "album-1989",
+            title = "1989 (Taylor's Version)",
+            category = MediaType.MUSIC,
+            releaseYear = "2023",
+            creator = "Taylor Swift",
+            genres = "Synth-Pop, Pop",
+            synopsis = "The fourth re-recorded album by Taylor Swift, celebrating her definitive transition to pure pop.",
+            totalProgress = 21,
+            thumbnailUrl = "https://coverartarchive.org/release-group/79dc6e88-6617-48f1-bd1b-df0e3fdf3998/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/79dc6e88-6617-48f1-bd1b-df0e3fdf3998/front-500",
+            defaultRating = 4.9f
+        ),
+        SearchResultItem(
+            id = "album-21",
+            title = "21",
+            category = MediaType.MUSIC,
+            releaseYear = "2011",
+            creator = "Adele",
+            genres = "Soul, Pop, R&B",
+            synopsis = "The second studio album by English singer-songwriter Adele, featuring Rolling in the Deep and Someone Like You.",
+            totalProgress = 11,
+            thumbnailUrl = "https://coverartarchive.org/release-group/f27118bf-bf94-3b60-aa2a-6058d4a3b7d1/front-500",
+            backdropUrl = "https://coverartarchive.org/release-group/f27118bf-bf94-3b60-aa2a-6058d4a3b7d1/front-500",
+            defaultRating = 4.9f
         )
     )
 
@@ -282,6 +362,11 @@ class MediaSearchEngine {
                 fetchKitsuAnime(encoded, apiResults)
                 fetchJikanAnime(encoded, apiResults)
             }
+            MediaType.MUSIC -> {
+                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
+                fetchItunesAlbums(encoded, trimmed, apiResults)
+                fetchDeezerAlbums(encoded, apiResults)
+            }
             null -> {
                 // Multi-category search
                 fetchTmdbMovies(encoded, apiResults)
@@ -293,6 +378,8 @@ class MediaSearchEngine {
                 fetchAniList(trimmed, "ANIME", apiResults)
                 fetchAniList(trimmed, "MANGA", apiResults)
                 fetchGoogleBooks(encoded, isComicSearch = false, targetCategory = MediaType.BOOK, results = apiResults)
+                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
+                fetchItunesAlbums(encoded, trimmed, apiResults)
             }
         }
 
@@ -323,7 +410,7 @@ class MediaSearchEngine {
     }
 
     /**
-     * Calculates a ranking score based on title match relevancy, creator match, rating, and release date.
+     * Calculates a ranking score based on title match relevancy, creator/artist match, rating, and release date.
      */
     private fun calculateRelevancyAndPopularityScore(item: SearchResultItem, query: String): Double {
         val q = query.lowercase().trim()
@@ -356,15 +443,24 @@ class MediaSearchEngine {
             score += 250.0 // All query words found in title
         }
 
-        // 5. Creator / Director / Author / Publisher Match
+        // 5. Creator / Artist / Author / Publisher Match
         val creatorLower = item.creator?.lowercase()?.trim() ?: ""
-        if (creatorLower.contains(q)) {
-            score += 300.0
+        if (creatorLower == q) {
+            score += 2000.0 // Exact artist match (e.g. user entered artist name -> boost artist's albums!)
+        } else if (creatorLower.startsWith(q)) {
+            score += 1000.0
+        } else if (creatorLower.contains(q)) {
+            score += 600.0
         } else {
+            var creatorWordsMatched = 0
             for (word in qWords) {
                 if (word.length >= 2 && creatorLower.contains(word)) {
-                    score += 50.0
+                    creatorWordsMatched++
+                    score += 60.0
                 }
+            }
+            if (qWords.isNotEmpty() && creatorWordsMatched == qWords.size) {
+                score += 300.0 // All query words found in creator/artist name
             }
         }
 
@@ -1244,6 +1340,223 @@ class MediaSearchEngine {
                     defaultRating = 4.6f
                 )
             )
+        }
+    }
+
+    // MusicBrainz Album and Artist Integration
+    private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
+        val seenMbids = mutableSetOf<String>()
+
+        // 1. Search release-groups by query (finds albums matching title, artist, or tags)
+        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery&fmt=json&limit=25"
+        parseMusicBrainzReleaseGroups(rgUrl, seenMbids, results)
+
+        // 2. Search artist first; if matched, fetch artist's full discography of release-groups (albums & EPs)
+        val artistUrl = "https://musicbrainz.org/ws/2/artist/?query=$encodedQuery&fmt=json&limit=3"
+        val artistJson = httpGet(artistUrl)
+        if (artistJson != null) {
+            try {
+                val root = JSONObject(artistJson)
+                val artists = root.optJSONArray("artists")
+                if (artists != null) {
+                    for (i in 0 until artists.length().coerceAtMost(2)) {
+                        val artistObj = artists.getJSONObject(i)
+                        val artistId = artistObj.optString("id")
+                        val artistScore = artistObj.optInt("score", 0)
+                        if (artistId.isNotBlank() && artistScore >= 70) {
+                            val discographyUrl = "https://musicbrainz.org/ws/2/release-group?artist=$artistId&type=album|ep&fmt=json&limit=30"
+                            parseMusicBrainzReleaseGroups(discographyUrl, seenMbids, results)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignore parsing errors
+            }
+        }
+    }
+
+    private fun parseMusicBrainzReleaseGroups(urlStr: String, seenMbids: MutableSet<String>, results: MutableList<SearchResultItem>) {
+        val jsonStr = httpGet(urlStr) ?: return
+        try {
+            val root = JSONObject(jsonStr)
+            val releaseGroups = root.optJSONArray("release-groups") ?: return
+            for (i in 0 until releaseGroups.length()) {
+                val rg = releaseGroups.getJSONObject(i)
+                val mbid = rg.optString("id")
+                if (mbid.isBlank() || seenMbids.contains(mbid)) continue
+                seenMbids.add(mbid)
+
+                val title = rg.optString("title")
+                if (title.isBlank()) continue
+
+                val firstReleaseDate = rg.optString("first-release-date", "2020").take(4)
+                val primaryType = rg.optString("primary-type", "Album")
+
+                var artistName = "Music Artist"
+                val artistCredits = rg.optJSONArray("artist-credit")
+                if (artistCredits != null && artistCredits.length() > 0) {
+                    val firstCredit = artistCredits.opt(0)
+                    if (firstCredit is JSONObject) {
+                        artistName = firstCredit.optString("name", "Music Artist")
+                    } else if (firstCredit is String) {
+                        artistName = firstCredit
+                    }
+                }
+
+                val tags = rg.optJSONArray("tags")
+                val genres = if (tags != null && tags.length() > 0) {
+                    (0 until tags.length().coerceAtMost(3))
+                        .mapNotNull { tags.optJSONObject(it)?.optString("name") }
+                        .filter { it.isNotBlank() }
+                        .joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }
+                } else primaryType
+
+                // Cover art archive
+                val coverUrl = "https://coverartarchive.org/release-group/$mbid/front-500"
+
+                results.add(
+                    SearchResultItem(
+                        id = "mb-$mbid",
+                        title = title,
+                        category = MediaType.MUSIC,
+                        releaseYear = if (firstReleaseDate.isNotBlank()) firstReleaseDate else "2020",
+                        creator = artistName,
+                        genres = if (genres.isNotBlank()) genres else "Album",
+                        synopsis = "$primaryType by $artistName ($firstReleaseDate).",
+                        totalProgress = 10,
+                        thumbnailUrl = coverUrl,
+                        backdropUrl = coverUrl,
+                        defaultRating = 4.8f
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+    }
+
+    // iTunes Music Album Search Integration
+    private fun fetchItunesAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
+        val seenIds = mutableSetOf<String>()
+
+        // 1. Direct album query
+        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=25"
+        parseItunesAlbums(albumUrl, seenIds, results)
+
+        // 2. Artist search -> lookup discography of albums
+        val artistSearchUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=musicArtist&limit=2"
+        val artistJson = httpGet(artistSearchUrl)
+        if (artistJson != null) {
+            try {
+                val root = JSONObject(artistJson)
+                val artistResults = root.optJSONArray("results")
+                if (artistResults != null) {
+                    for (i in 0 until artistResults.length()) {
+                        val artistObj = artistResults.getJSONObject(i)
+                        val artistId = artistObj.optLong("artistId", 0L)
+                        if (artistId > 0) {
+                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=25"
+                            parseItunesAlbums(lookupUrl, seenIds, results)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignore
+            }
+        }
+    }
+
+    private fun parseItunesAlbums(urlStr: String, seenIds: MutableSet<String>, results: MutableList<SearchResultItem>) {
+        val jsonStr = httpGet(urlStr) ?: return
+        try {
+            val root = JSONObject(jsonStr)
+            val items = root.optJSONArray("results") ?: return
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val wrapperType = item.optString("wrapperType")
+                if (wrapperType.isNotEmpty() && wrapperType != "collection") continue
+
+                val collectionId = item.optLong("collectionId", 0L)
+                val collectionIdStr = if (collectionId > 0) "$collectionId" else UUID.randomUUID().toString()
+                if (seenIds.contains(collectionIdStr)) continue
+                seenIds.add(collectionIdStr)
+
+                val albumName = item.optString("collectionName", item.optString("trackName", ""))
+                if (albumName.isBlank()) continue
+
+                val artistName = item.optString("artistName", "Artist")
+                val artwork = item.optString("artworkUrl100", "").replace("100x100bb", "600x600bb")
+                val trackCount = item.optInt("trackCount", 10)
+                val genre = item.optString("primaryGenreName", "Music")
+                val releaseDate = item.optString("releaseDate", "2023").take(4)
+                val copyright = item.optString("copyright", "")
+
+                results.add(
+                    SearchResultItem(
+                        id = "itunes-album-$collectionIdStr",
+                        title = albumName,
+                        category = MediaType.MUSIC,
+                        releaseYear = if (releaseDate.isNotBlank()) releaseDate else "2023",
+                        creator = artistName,
+                        genres = genre,
+                        synopsis = if (copyright.isNotBlank()) "$albumName by $artistName. $copyright" else "Studio album by $artistName ($releaseDate) containing $trackCount tracks.",
+                        totalProgress = if (trackCount > 0) trackCount else 10,
+                        thumbnailUrl = artwork.ifBlank { null },
+                        backdropUrl = artwork.ifBlank { null },
+                        defaultRating = 4.8f
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+    }
+
+    // Deezer Music Album Search Integration
+    private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>) {
+        val seenIds = mutableSetOf<String>()
+
+        val albumUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=25"
+        val jsonStr = httpGet(albumUrl)
+        if (jsonStr != null) {
+            try {
+                val root = JSONObject(jsonStr)
+                val data = root.optJSONArray("data")
+                if (data != null) {
+                    for (i in 0 until data.length()) {
+                        val albumObj = data.getJSONObject(i)
+                        val idStr = albumObj.optString("id", "")
+                        if (idStr.isBlank() || seenIds.contains(idStr)) continue
+                        seenIds.add(idStr)
+
+                        val title = albumObj.optString("title", "")
+                        if (title.isBlank()) continue
+
+                        val artistObj = albumObj.optJSONObject("artist")
+                        val artistName = artistObj?.optString("name", "Artist") ?: "Artist"
+                        val coverUrl = albumObj.optString("cover_big", albumObj.optString("cover_medium", ""))
+                        val nbTracks = albumObj.optInt("nb_tracks", 10)
+
+                        results.add(
+                            SearchResultItem(
+                                id = "deezer-album-$idStr",
+                                title = title,
+                                category = MediaType.MUSIC,
+                                releaseYear = "2022",
+                                creator = artistName,
+                                genres = "Music, Album",
+                                synopsis = "Album by $artistName.",
+                                totalProgress = if (nbTracks > 0) nbTracks else 10,
+                                thumbnailUrl = coverUrl.ifBlank { null },
+                                backdropUrl = coverUrl.ifBlank { null },
+                                defaultRating = 4.8f
+                            )
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignore
+            }
         }
     }
 

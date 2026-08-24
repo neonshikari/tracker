@@ -84,7 +84,7 @@ fun SearchScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.updateInternetSearchQuery(it) },
-                    placeholder = { Text("Search movies, TV, games, books, manga...", fontSize = 13.sp, color = OnDarkTextMuted) },
+                    placeholder = { Text("Search movies, TV, games, books, music albums...", fontSize = 13.sp, color = OnDarkTextMuted) },
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = PurplePrimary)
                     },

@@ -25,6 +25,7 @@ val ColorBooks = Color(0xFF60A5FA)     // Soft Blue
 val ColorComics = Color(0xFFF43F5E)    // Rose
 val ColorManga = Color(0xFFFB7185)     // Coral
 val ColorAnime = Color(0xFFC084FC)     // Light Purple
+val ColorMusic = Color(0xFFF59E0B)     // Vinyl Gold / Warm Amber
 
 // Status Colors
 val StatusInProgress = Color(0xFFA855F7)
