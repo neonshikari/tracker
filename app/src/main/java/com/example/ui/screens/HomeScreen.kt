@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +39,7 @@ import com.example.data.MediaStatus
 import com.example.data.MediaType
 import com.example.ui.components.AuthDialog
 import com.example.ui.components.CategoryFilterRow
+import com.example.ui.components.ImportExportDialog
 import com.example.ui.components.MediaCard
 import com.example.ui.components.StatusFilterRow
 import com.example.ui.theme.*
@@ -63,6 +65,8 @@ fun HomeScreen(
 
     var showSearchBar by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }
+    var showImportExportDialog by remember { mutableStateOf(false) }
+    var importExportTargetCategory by remember { mutableStateOf<MediaType?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -119,6 +123,25 @@ fun HomeScreen(
                                 imageVector = Icons.Outlined.Search,
                                 contentDescription = "Search Local",
                                 tint = OnDarkTextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                importExportTargetCategory = selectedCategory
+                                showImportExportDialog = true
+                            },
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, DarkCardBorder, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SwapVert,
+                                contentDescription = "CSV Data Hub",
+                                tint = PurplePrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -350,11 +373,30 @@ fun HomeScreen(
                                 color = OnDarkTextSecondary
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = onNavigateToSearch,
-                                colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceVariant)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Search & Add Media", color = CyanPrimary)
+                                Button(
+                                    onClick = onNavigateToSearch,
+                                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                                ) {
+                                    Text("Search & Add Media", color = Color.Black, fontWeight = FontWeight.Bold)
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        importExportTargetCategory = selectedCategory
+                                        showImportExportDialog = true
+                                    },
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkSurface)
+                                ) {
+                                    Text(
+                                        text = if (selectedCategory != null) "Import ${selectedCategory?.displayName} CSV" else "Import CSV",
+                                        color = OnDarkTextSecondary
+                                    )
+                                }
                             }
                         }
                     }
@@ -377,6 +419,14 @@ fun HomeScreen(
         AuthDialog(
             viewModel = viewModel,
             onDismiss = { showAuthDialog = false }
+        )
+    }
+
+    if (showImportExportDialog) {
+        ImportExportDialog(
+            viewModel = viewModel,
+            initialTargetCategory = importExportTargetCategory,
+            onDismiss = { showImportExportDialog = false }
         )
     }
 }

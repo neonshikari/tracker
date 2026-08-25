@@ -29,10 +29,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         allUsers = authRepository.allUsers
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-        // Initialize default user and wipe library per user request
+        // Initialize default user
         viewModelScope.launch {
             authRepository.initDefaultAccountIfEmpty()
-            repository.deleteAllMedia()
         }
     }
 
@@ -223,6 +222,19 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteAllMedia()
         }
+    }
+
+    fun exportLibraryToCsv(): String {
+        val items = allMedia.value
+        return CsvHelper.exportToCsv(items)
+    }
+
+    suspend fun importCsvContent(csvText: String, targetCategory: MediaType? = null): CsvParseResult {
+        val result = CsvHelper.parseCsv(csvText, targetCategory)
+        if (result.items.isNotEmpty()) {
+            repository.insertMediaList(result.items)
+        }
+        return result
     }
 
     fun getMediaByIdFlow(id: String): Flow<MediaItem?> {

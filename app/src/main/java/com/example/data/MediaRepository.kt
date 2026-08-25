@@ -32,6 +32,12 @@ class MediaRepository(private val mediaDao: MediaDao) {
         mediaDao.insertMedia(item.copy(lastUpdated = System.currentTimeMillis()))
     }
 
+    suspend fun insertMediaList(items: List<MediaItem>) {
+        val now = System.currentTimeMillis()
+        val updated = items.map { it.copy(lastUpdated = now) }
+        mediaDao.insertMediaList(updated)
+    }
+
     suspend fun updateMedia(item: MediaItem) {
         mediaDao.updateMedia(item.copy(lastUpdated = System.currentTimeMillis()))
     }

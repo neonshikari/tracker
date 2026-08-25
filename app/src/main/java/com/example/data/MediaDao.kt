@@ -36,6 +36,9 @@ interface MediaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedia(item: MediaItem)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMediaList(items: List<MediaItem>)
+
     @Update
     suspend fun updateMedia(item: MediaItem)
 

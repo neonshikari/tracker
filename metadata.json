@@ -1,6 +1,6 @@
 {
   "name": "Media Tracker",
-  "description": "Minimalistic content media tracker for movies, TV shows, games, books, comics, manga, and anime.",
+  "description": "Minimalistic content media tracker for movies, TV shows, games, books, comics, manga, anime, and music albums with whole-library single CSV export and per-category CSV import.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
