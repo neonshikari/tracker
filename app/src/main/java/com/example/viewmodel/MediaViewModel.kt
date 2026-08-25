@@ -115,21 +115,34 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         initialProgress: Int = 0
     ) {
         viewModelScope.launch {
+            val isMovie = searchItem.category == MediaType.MOVIE
+            val initialTimesWatched = if (status == MediaStatus.COMPLETED) 1 else 0
+            val finalSeasonsData = searchItem.seasonsData ?: if ((searchItem.category == MediaType.TV_SHOW || searchItem.category == MediaType.ANIME) && searchItem.totalProgress > 0) {
+                TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(searchItem.totalProgress))
+            } else null
+
+            val finalTracksData = searchItem.tracksData ?: if (searchItem.category == MediaType.MUSIC && searchItem.totalProgress > 0) {
+                AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(searchItem.totalProgress, searchItem.title))
+            } else null
+
             val newItem = MediaItem(
                 id = searchItem.id,
                 title = searchItem.title,
                 originalTitle = searchItem.originalTitle,
                 category = searchItem.category,
                 status = status,
-                rating = searchItem.defaultRating,
-                progress = initialProgress,
-                totalProgress = searchItem.totalProgress,
+                rating = 0.0f, // Your rating is empty (0.0) by default
+                timesWatched = initialTimesWatched,
+                progress = if (isMovie) 0 else initialProgress,
+                totalProgress = if (isMovie) 0 else searchItem.totalProgress,
                 thumbnailUrl = searchItem.thumbnailUrl,
                 backdropUrl = searchItem.backdropUrl,
                 releaseYear = searchItem.releaseYear,
                 creator = searchItem.creator,
                 genres = searchItem.genres,
                 synopsis = searchItem.synopsis,
+                seasonsData = finalSeasonsData,
+                tracksData = finalTracksData,
                 addedDate = System.currentTimeMillis(),
                 lastUpdated = System.currentTimeMillis()
             )
@@ -147,24 +160,69 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         creator: String?,
         releaseYear: String?,
         synopsis: String?,
-        notes: String?
+        notes: String?,
+        timesWatched: Int = 0,
+        seasonsData: String? = null,
+        tracksData: String? = null
     ) {
         viewModelScope.launch {
+            val isMovie = category == MediaType.MOVIE
+            val finalSeasonsData = seasonsData ?: if ((category == MediaType.TV_SHOW || category == MediaType.ANIME) && totalProgress > 0) {
+                TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(totalProgress))
+            } else null
+
+            val finalTracksData = tracksData ?: if (category == MediaType.MUSIC && totalProgress > 0) {
+                AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(totalProgress, title))
+            } else null
+
             val newItem = MediaItem(
                 title = title,
                 category = category,
                 status = status,
-                progress = initialProgress,
-                totalProgress = totalProgress,
+                progress = if (isMovie) 0 else initialProgress,
+                totalProgress = if (isMovie) 0 else totalProgress,
                 rating = rating,
+                timesWatched = if (timesWatched > 0) timesWatched else (if (status == MediaStatus.COMPLETED) 1 else 0),
                 creator = creator,
                 releaseYear = releaseYear ?: "2026",
                 synopsis = synopsis,
                 notes = notes,
+                seasonsData = finalSeasonsData,
+                tracksData = finalTracksData,
                 thumbnailUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
                 backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop"
             )
             repository.insertMedia(newItem)
+        }
+    }
+
+    fun toggleTrackFavorite(id: String, trackNumber: Int) {
+        viewModelScope.launch {
+            repository.toggleTrackFavorite(id, trackNumber)
+        }
+    }
+
+    fun updateAlbumTracks(id: String, tracks: List<AlbumTrack>) {
+        viewModelScope.launch {
+            repository.updateAlbumTracks(id, tracks)
+        }
+    }
+
+    fun updateSeasonEpisode(id: String, seasonNumber: Int, episodeInSeason: Int) {
+        viewModelScope.launch {
+            repository.updateSeasonEpisodeProgress(id, seasonNumber, episodeInSeason)
+        }
+    }
+
+    fun completeSeason(id: String, seasonNumber: Int) {
+        viewModelScope.launch {
+            repository.completeSeason(id, seasonNumber)
+        }
+    }
+
+    fun resetSeason(id: String, seasonNumber: Int) {
+        viewModelScope.launch {
+            repository.resetSeason(id, seasonNumber)
         }
     }
 
@@ -177,6 +235,24 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun decrementProgress(id: String) {
         viewModelScope.launch {
             repository.decrementProgress(id, 1)
+        }
+    }
+
+    fun incrementTimesWatched(id: String) {
+        viewModelScope.launch {
+            repository.incrementTimesWatched(id, 1)
+        }
+    }
+
+    fun decrementTimesWatched(id: String) {
+        viewModelScope.launch {
+            repository.decrementTimesWatched(id, 1)
+        }
+    }
+
+    fun updateTimesWatched(id: String, count: Int) {
+        viewModelScope.launch {
+            repository.updateTimesWatched(id, count)
         }
     }
 
@@ -299,8 +375,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 category = MediaType.MOVIE,
                 status = MediaStatus.COMPLETED,
                 rating = 5.0f,
-                progress = 166,
-                totalProgress = 166,
+                progress = 0,
+                totalProgress = 0,
                 releaseYear = "2024",
                 creator = "Denis Villeneuve",
                 genres = "Sci-Fi, Adventure",
@@ -392,6 +468,45 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
                 backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
                 isFavorite = true
+            ),
+            MediaItem(
+                id = "starter-abbeyroad",
+                title = "Abbey Road",
+                category = MediaType.MUSIC,
+                status = MediaStatus.COMPLETED,
+                rating = 5.0f,
+                progress = 17,
+                totalProgress = 17,
+                timesWatched = 12,
+                releaseYear = "1969",
+                creator = "The Beatles",
+                genres = "Rock, Pop Rock",
+                synopsis = "The eleventh studio album by the English rock band the Beatles, featuring Come Together, Something, and Here Comes the Sun.",
+                thumbnailUrl = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop",
+                backdropUrl = "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=1000&auto=format&fit=crop",
+                isFavorite = true,
+                tracksData = AlbumTrack.toJsonArray(
+                    listOf(
+                        AlbumTrack(1, "Come Together", "4:20", isFavorite = true),
+                        AlbumTrack(2, "Something", "3:03", isFavorite = true),
+                        AlbumTrack(3, "Maxwell's Silver Hammer", "3:27"),
+                        AlbumTrack(4, "Oh! Darling", "3:26"),
+                        AlbumTrack(5, "Octopus's Garden", "2:51"),
+                        AlbumTrack(6, "I Want You (She's So Heavy)", "7:47"),
+                        AlbumTrack(7, "Here Comes the Sun", "3:05", isFavorite = true),
+                        AlbumTrack(8, "Because", "2:45"),
+                        AlbumTrack(9, "You Never Give Me Your Money", "4:02"),
+                        AlbumTrack(10, "Sun King", "2:26"),
+                        AlbumTrack(11, "Mean Mr Mustard", "1:06"),
+                        AlbumTrack(12, "Polythene Pam", "1:12"),
+                        AlbumTrack(13, "She Came In Through the Bathroom Window", "1:57"),
+                        AlbumTrack(14, "Golden Slumbers", "1:31", isFavorite = true),
+                        AlbumTrack(15, "Carry That Weight", "1:36"),
+                        AlbumTrack(16, "The End", "2:20"),
+                        AlbumTrack(17, "Her Majesty", "0:23")
+                    )
+                ),
+                notes = "One of the greatest rock albums of all time. The medley on Side B is pure magic."
             )
         )
 

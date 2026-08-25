@@ -19,7 +19,7 @@ enum class MediaType(
     val unitLabel: String,
     val color: Color
 ) {
-    MOVIE("Movies", "Watch", ColorMovies),
+    MOVIE("Movies", "", ColorMovies),
     TV_SHOW("TV Shows", "Episodes", ColorTvShows),
     GAME("Games", "Hours", ColorGames),
     BOOK("Books", "Pages", ColorBooks),
@@ -27,6 +27,27 @@ enum class MediaType(
     MANGA("Manga", "Chapters", ColorManga),
     ANIME("Anime", "Episodes", ColorAnime),
     MUSIC("Music", "Tracks", ColorMusic);
+
+    val hasProgressTracking: Boolean
+        get() = this != MOVIE
+
+    fun getTimesConsumedVerb(): String {
+        return when (this) {
+            MOVIE, TV_SHOW, ANIME -> "watched"
+            GAME -> "played"
+            BOOK, MANGA, COMIC -> "read"
+            MUSIC -> "listened"
+        }
+    }
+
+    fun getActionLabel(): String {
+        return when (this) {
+            MOVIE, TV_SHOW, ANIME -> "Watch"
+            GAME -> "Play"
+            BOOK, MANGA, COMIC -> "Read"
+            MUSIC -> "Listen"
+        }
+    }
 
     fun getIcon(): ImageVector {
         return when (this) {

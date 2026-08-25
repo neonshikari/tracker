@@ -52,6 +52,7 @@ fun StatsScreen(
     } else 0f
 
     val totalEpisodes = allMedia.filter { it.category == MediaType.TV_SHOW || it.category == MediaType.ANIME }.sumOf { it.progress }
+    val totalMoviesWatched = allMedia.filter { it.category == MediaType.MOVIE }.sumOf { if (it.timesWatched > 0) it.timesWatched else if (it.status == MediaStatus.COMPLETED) 1 else 0 }
     val totalPages = allMedia.filter { it.category == MediaType.BOOK || it.category == MediaType.MANGA || it.category == MediaType.COMIC }.sumOf { it.progress }
     val totalGameHours = allMedia.filter { it.category == MediaType.GAME }.sumOf { it.progress }
     val totalTracks = allMedia.filter { it.category == MediaType.MUSIC }.sumOf { it.progress }
@@ -136,16 +137,37 @@ fun StatsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 MetricCard(
+                    label = "Movies Watched",
+                    value = "$totalMoviesWatched",
+                    accentColor = ColorMovies,
+                    modifier = Modifier.weight(1f)
+                )
+
+                MetricCard(
                     label = "Episodes Watched",
                     value = "$totalEpisodes",
                     accentColor = ColorAnime,
                     modifier = Modifier.weight(1f)
                 )
+            }
 
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 MetricCard(
                     label = "Pages Read",
                     value = "$totalPages",
                     accentColor = ColorBooks,
+                    modifier = Modifier.weight(1f)
+                )
+
+                MetricCard(
+                    label = "Game Hours",
+                    value = "${totalGameHours}h",
+                    accentColor = ColorGames,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -164,9 +186,9 @@ fun StatsScreen(
                 )
 
                 MetricCard(
-                    label = "Game Hours",
-                    value = "${totalGameHours}h",
-                    accentColor = ColorGames,
+                    label = "Wishlist Items",
+                    value = "$wishlistCount",
+                    accentColor = StatusPlanToWatch,
                     modifier = Modifier.weight(1f)
                 )
             }

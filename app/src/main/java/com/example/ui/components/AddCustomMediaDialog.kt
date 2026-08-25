@@ -37,7 +37,8 @@ fun AddCustomMediaDialog(
         creator: String?,
         releaseYear: String?,
         synopsis: String?,
-        notes: String?
+        notes: String?,
+        timesWatched: Int
     ) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
@@ -45,7 +46,8 @@ fun AddCustomMediaDialog(
     var selectedStatus by remember { mutableStateOf(MediaStatus.IN_PROGRESS) }
     var totalProgressText by remember { mutableStateOf("12") }
     var currentProgressText by remember { mutableStateOf("0") }
-    var rating by remember { mutableFloatStateOf(4.0f) }
+    var timesWatchedText by remember { mutableStateOf("0") }
+    var rating by remember { mutableFloatStateOf(0.0f) }
     var creator by remember { mutableStateOf("") }
     var releaseYear by remember { mutableStateOf("2026") }
     var synopsis by remember { mutableStateOf("") }
@@ -196,40 +198,42 @@ fun AddCustomMediaDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                // Progress Inputs (Hidden for Movie category)
+                if (selectedCategory.hasProgressTracking) {
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // Progress Inputs
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = currentProgressText,
-                        onValueChange = { currentProgressText = it },
-                        label = { Text("Current Progress") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyanPrimary,
-                            unfocusedBorderColor = DarkCardBorder,
-                            focusedTextColor = OnDarkTextPrimary,
-                            unfocusedTextColor = OnDarkTextPrimary
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = currentProgressText,
+                            onValueChange = { currentProgressText = it },
+                            label = { Text("Current Progress") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = CyanPrimary,
+                                unfocusedBorderColor = DarkCardBorder,
+                                focusedTextColor = OnDarkTextPrimary,
+                                unfocusedTextColor = OnDarkTextPrimary
+                            )
                         )
-                    )
 
-                    OutlinedTextField(
-                        value = totalProgressText,
-                        onValueChange = { totalProgressText = it },
-                        label = { Text("Total (${selectedCategory.unitLabel})") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyanPrimary,
-                            unfocusedBorderColor = DarkCardBorder,
-                            focusedTextColor = OnDarkTextPrimary,
-                            unfocusedTextColor = OnDarkTextPrimary
+                        OutlinedTextField(
+                            value = totalProgressText,
+                            onValueChange = { totalProgressText = it },
+                            label = { Text("Total (${selectedCategory.unitLabel})") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = CyanPrimary,
+                                unfocusedBorderColor = DarkCardBorder,
+                                focusedTextColor = OnDarkTextPrimary,
+                                unfocusedTextColor = OnDarkTextPrimary
+                            )
                         )
-                    )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -270,12 +274,41 @@ fun AddCustomMediaDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Rating Picker
-                Text(
-                    text = "Rating: ${String.format("%.1f", rating)} / 5.0",
-                    fontSize = 13.sp,
-                    color = OnDarkTextSecondary
+                // Times Watched / Consumed
+                OutlinedTextField(
+                    value = timesWatchedText,
+                    onValueChange = { timesWatchedText = it },
+                    label = { Text("Times ${selectedCategory.getTimesConsumedVerb().replaceFirstChar { it.uppercase() }}") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = CyanPrimary,
+                        unfocusedBorderColor = DarkCardBorder,
+                        focusedTextColor = OnDarkTextPrimary,
+                        unfocusedTextColor = OnDarkTextPrimary
+                    )
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Rating Picker
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (rating > 0f) "Rating: ${String.format(java.util.Locale.US, "%.1f", rating)} / 5.0" else "Rating: Unrated (Optional)",
+                        fontSize = 13.sp,
+                        color = if (rating > 0f) AmberTertiary else OnDarkTextSecondary
+                    )
+
+                    if (rating > 0f) {
+                        TextButton(onClick = { rating = 0.0f }) {
+                            Text("Clear", fontSize = 12.sp, color = OnDarkTextMuted)
+                        }
+                    }
+                }
                 RatingStars(
                     rating = rating,
                     starSize = 24.dp,
@@ -307,8 +340,9 @@ fun AddCustomMediaDialog(
                 Button(
                     onClick = {
                         if (title.isNotBlank()) {
-                            val total = totalProgressText.toIntOrNull() ?: 0
-                            val current = currentProgressText.toIntOrNull() ?: 0
+                            val total = if (selectedCategory.hasProgressTracking) (totalProgressText.toIntOrNull() ?: 0) else 0
+                            val current = if (selectedCategory.hasProgressTracking) (currentProgressText.toIntOrNull() ?: 0) else 0
+                            val timesWatched = timesWatchedText.toIntOrNull() ?: (if (selectedStatus == MediaStatus.COMPLETED) 1 else 0)
                             onConfirm(
                                 title.trim(),
                                 selectedCategory,
@@ -319,7 +353,8 @@ fun AddCustomMediaDialog(
                                 creator.ifBlank { null },
                                 releaseYear.ifBlank { null },
                                 synopsis.ifBlank { null },
-                                notes.ifBlank { null }
+                                notes.ifBlank { null },
+                                timesWatched
                             )
                         }
                     },

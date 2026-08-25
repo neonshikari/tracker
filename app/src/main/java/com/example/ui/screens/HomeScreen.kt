@@ -408,6 +408,8 @@ fun HomeScreen(
                         onClick = { onNavigateToDetail(item.id) },
                         onIncrementProgress = { viewModel.incrementProgress(item.id) },
                         onToggleFavorite = { viewModel.toggleFavorite(item.id) },
+                        onIncrementTimesWatched = { viewModel.incrementTimesWatched(item.id) },
+                        onToggleTrackFavorite = { trackNum -> viewModel.toggleTrackFavorite(item.id, trackNum) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
@@ -541,30 +543,73 @@ fun InProgressCarouselCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (media.totalProgress > 0) "${media.progress}/${media.totalProgress}" else "${media.progress}",
-                        fontSize = 11.sp,
-                        color = OnDarkTextSecondary
-                    )
+                if (media.category.hasProgressTracking) {
+                    val seasons = if (media.category == MediaType.TV_SHOW || media.category == MediaType.ANIME) media.getSeasons() else emptyList()
+                    val seasonProg = if (seasons.isNotEmpty()) media.getSeasonProgress() else null
+                    val progressDisplay = if (seasonProg != null) {
+                        "${seasonProg.currentFormatted} (${media.progress}/${media.totalProgress})"
+                    } else if (media.totalProgress > 0) {
+                        "${media.progress}/${media.totalProgress}"
+                    } else {
+                        "${media.progress}"
+                    }
 
-                    IconButton(
-                        onClick = onIncrement,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(media.category.color.copy(alpha = 0.2f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Increment",
-                            tint = media.category.color,
-                            modifier = Modifier.size(14.dp)
+                        Text(
+                            text = progressDisplay,
+                            fontSize = 10.sp,
+                            color = OnDarkTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+
+                        IconButton(
+                            onClick = onIncrement,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(media.category.color.copy(alpha = 0.2f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Increment",
+                                tint = media.category.color,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (media.timesWatched > 0) "${media.timesWatched}x watched" else "Watching",
+                            fontSize = 11.sp,
+                            color = media.category.color,
+                            fontWeight = FontWeight.Medium
+                        )
+
+                        IconButton(
+                            onClick = onIncrement,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(media.category.color.copy(alpha = 0.2f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Add watch",
+                                tint = media.category.color,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }

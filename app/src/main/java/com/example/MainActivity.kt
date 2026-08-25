@@ -91,7 +91,7 @@ fun MediaTrackerApp() {
   if (showAddCustomDialog) {
     AddCustomMediaDialog(
       onDismiss = { showAddCustomDialog = false },
-      onConfirm = { title, category, status, totalProgress, initialProgress, rating, creator, releaseYear, synopsis, notes ->
+      onConfirm = { title, category, status, totalProgress, initialProgress, rating, creator, releaseYear, synopsis, notes, timesWatched ->
         viewModel.addCustomMedia(
           title = title,
           category = category,
@@ -102,7 +102,8 @@ fun MediaTrackerApp() {
           creator = creator,
           releaseYear = releaseYear,
           synopsis = synopsis,
-          notes = notes
+          notes = notes,
+          timesWatched = timesWatched
         )
         showAddCustomDialog = false
       }

@@ -2,6 +2,7 @@ package com.example.network
 
 import com.example.data.MediaType
 import com.example.data.SearchResultItem
+import com.example.data.TvSeason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -53,7 +54,7 @@ class MediaSearchEngine {
             creator = "Denis Villeneuve",
             genres = "Sci-Fi, Adventure, Drama",
             synopsis = "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
-            totalProgress = 166,
+            totalProgress = 0,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/1pdfLPoA6S3Mft1M9KIm332f1y7.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/xOMo8A8M2P3P0L9B1uG3l33.jpg",
             defaultRating = 4.8f
@@ -66,7 +67,7 @@ class MediaSearchEngine {
             creator = "Christopher Nolan",
             genres = "Sci-Fi, Action, Heist",
             synopsis = "A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
-            totalProgress = 148,
+            totalProgress = 0,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/oYuLE1311oA8L329381.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/s3T131923.jpg",
             defaultRating = 4.9f
@@ -79,7 +80,7 @@ class MediaSearchEngine {
             creator = "Christopher Nolan",
             genres = "Sci-Fi, Drama, Mystery",
             synopsis = "When Earth becomes uninhabitable, Joseph Cooper leads an interstellar space mission through a wormhole to find a new home for humanity.",
-            totalProgress = 169,
+            totalProgress = 0,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/x2LSRK2Cm7M3uzm2i123.jpg",
             defaultRating = 4.9f
@@ -92,7 +93,7 @@ class MediaSearchEngine {
             creator = "Christopher Nolan",
             genres = "Action, Crime, Drama",
             synopsis = "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological tests.",
-            totalProgress = 152,
+            totalProgress = 0,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDA9M1A139.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/nMK283912.jpg",
             defaultRating = 5.0f
@@ -110,7 +111,8 @@ class MediaSearchEngine {
             totalProgress = 18,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/fqld228419.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/3819238.jpg",
-            defaultRating = 4.9f
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":9,\"airYear\":\"2021\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":9,\"airYear\":\"2024\"}]"
         ),
         SearchResultItem(
             id = "tv-breakingbad",
@@ -123,7 +125,92 @@ class MediaSearchEngine {
             totalProgress = 62,
             thumbnailUrl = "https://image.tmdb.org/t/p/w500/ztkUQ810.jpg",
             backdropUrl = "https://image.tmdb.org/t/p/w780/ztkUQ810.jpg",
-            defaultRating = 5.0f
+            defaultRating = 5.0f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":7,\"airYear\":\"2008\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":13,\"airYear\":\"2009\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":13,\"airYear\":\"2010\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":13,\"airYear\":\"2011\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":16,\"airYear\":\"2012\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-strangerthings",
+            title = "Stranger Things",
+            category = MediaType.TV_SHOW,
+            releaseYear = "2016",
+            creator = "The Duffer Brothers",
+            genres = "Sci-Fi, Horror, Drama",
+            synopsis = "When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.",
+            totalProgress = 34,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/56v2KjBlU4XaOv9rVYEQypROD7P.jpg",
+            defaultRating = 4.8f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":8,\"airYear\":\"2016\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":9,\"airYear\":\"2017\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":8,\"airYear\":\"2019\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":9,\"airYear\":\"2022\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-shogun",
+            title = "Shōgun",
+            category = MediaType.TV_SHOW,
+            releaseYear = "2024",
+            creator = "Rachel Kondo & Justin Marks",
+            genres = "Historical Drama, Adventure",
+            synopsis = "In Japan in the year 1600, Lord Yoshii Toranaga is fighting for his life as his enemies on the Council of Regents unite against him.",
+            totalProgress = 10,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/7O4iVfOMQmdCSPxOwl6filAC9Pr.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/5zMw5Y2e5e7qP9c2F5M3A3d0W0.jpg",
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":10,\"airYear\":\"2024\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-bettercallsaul",
+            title = "Better Call Saul",
+            category = MediaType.TV_SHOW,
+            releaseYear = "2015",
+            creator = "Vince Gilligan, Peter Gould",
+            genres = "Crime, Drama, Legal",
+            synopsis = "The trials and tribulations of criminal lawyer Jimmy McGill in the years leading up to his fateful run-in with Walter White and Jesse Pinkman.",
+            totalProgress = 63,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/fC2HDm5t0kHsfNxPkUQIZyhDXv5.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/hPea3Qy5Gd6z4GIRMMCnScpm4mg.jpg",
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":10,\"airYear\":\"2015\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":10,\"airYear\":\"2016\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":10,\"airYear\":\"2017\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":10,\"airYear\":\"2018\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":10,\"airYear\":\"2020\"},{\"seasonNumber\":6,\"name\":\"Season 6\",\"episodeCount\":13,\"airYear\":\"2022\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-peakyblinders",
+            title = "Peaky Blinders",
+            category = MediaType.TV_SHOW,
+            releaseYear = "2013",
+            creator = "Steven Knight",
+            genres = "Crime, Drama, History",
+            synopsis = "A gangster family epic set in 1900s England, centering on a gang who sew razor blades in the peaks of their caps, and their fierce boss Tommy Shelby.",
+            totalProgress = 36,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/vUUqzWa2LnHIVqkaKV9hkRpukUb.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/75HgkcrHk719sS33n4tS23q123.jpg",
+            defaultRating = 4.8f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":6,\"airYear\":\"2013\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":6,\"airYear\":\"2014\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":6,\"airYear\":\"2016\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":6,\"airYear\":\"2017\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":6,\"airYear\":\"2019\"},{\"seasonNumber\":6,\"name\":\"Season 6\",\"episodeCount\":6,\"airYear\":\"2022\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-sopranos",
+            title = "The Sopranos",
+            category = MediaType.TV_SHOW,
+            releaseYear = "1999",
+            creator = "David Chase",
+            genres = "Crime, Drama",
+            synopsis = "New Jersey mob boss Tony Soprano deals with personal and professional issues in his home and business life that's affecting his mental state.",
+            totalProgress = 86,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/6nTjP3x0XfS6qR3D3u9n4xL7kY.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/6nTjP3x0XfS6qR3D3u9n4xL7kY.jpg",
+            defaultRating = 5.0f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":13,\"airYear\":\"1999\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":13,\"airYear\":\"2000\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":13,\"airYear\":\"2001\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":13,\"airYear\":\"2002\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":13,\"airYear\":\"2004\"},{\"seasonNumber\":6,\"name\":\"Season 6\",\"episodeCount\":21,\"airYear\":\"2006\"}]"
+        ),
+        SearchResultItem(
+            id = "tv-gameofthrones",
+            title = "Game of Thrones",
+            category = MediaType.TV_SHOW,
+            releaseYear = "2011",
+            creator = "David Benioff, D.B. Weiss",
+            genres = "Fantasy, Drama, Action",
+            synopsis = "Nine noble families fight for control over the lands of Westeros, while an ancient enemy returns after being dormant for millennia.",
+            totalProgress = 73,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1u0c.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/suopoADq0k8YZr4dQXLi6q0xIOa.jpg",
+            defaultRating = 4.8f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":10,\"airYear\":\"2011\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":10,\"airYear\":\"2012\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":10,\"airYear\":\"2013\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":10,\"airYear\":\"2014\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":10,\"airYear\":\"2015\"},{\"seasonNumber\":6,\"name\":\"Season 6\",\"episodeCount\":10,\"airYear\":\"2016\"},{\"seasonNumber\":7,\"name\":\"Season 7\",\"episodeCount\":7,\"airYear\":\"2017\"},{\"seasonNumber\":8,\"name\":\"Season 8\",\"episodeCount\":6,\"airYear\":\"2019\"}]"
         ),
 
         // GAMES
@@ -222,9 +309,94 @@ class MediaSearchEngine {
             genres = "Action, Adventure, Fantasy",
             synopsis = "Two brothers search for a Philosopher's Stone after a failed alchemy attempt.",
             totalProgress = 64,
-            thumbnailUrl = null,
-            backdropUrl = null,
-            defaultRating = 5.0f
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/5ZFUEOULaVml7p19UP7Dkh6Y9Mz.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/1AtqnfgqMv2r6t0k0K165uV7dI3.jpg",
+            defaultRating = 5.0f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":14,\"airYear\":\"2009\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":12,\"airYear\":\"2009\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":13,\"airYear\":\"2009\"},{\"seasonNumber\":4,\"name\":\"Season 4\",\"episodeCount\":11,\"airYear\":\"2010\"},{\"seasonNumber\":5,\"name\":\"Season 5\",\"episodeCount\":14,\"airYear\":\"2010\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-aot",
+            title = "Attack on Titan",
+            category = MediaType.ANIME,
+            releaseYear = "2013",
+            creator = "Wit Studio / MAPPA",
+            genres = "Action, Dark Fantasy, Mystery",
+            synopsis = "After his hometown is destroyed and his mother is killed, young Eren Jaeger vows to cleanse the earth of the giant humanoid Titans.",
+            totalProgress = 87,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/iIhQ0zMeql1T9zWk5n4hG3G4M3m.jpg",
+            defaultRating = 5.0f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":25,\"airYear\":\"2013\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":12,\"airYear\":\"2017\"},{\"seasonNumber\":3,\"name\":\"Season 3\",\"episodeCount\":22,\"airYear\":\"2018\"},{\"seasonNumber\":4,\"name\":\"The Final Season\",\"episodeCount\":28,\"airYear\":\"2020\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-demonslayer",
+            title = "Demon Slayer: Kimetsu no Yaiba",
+            category = MediaType.ANIME,
+            releaseYear = "2019",
+            creator = "ufotable / Koyoharu Gotouge",
+            genres = "Action, Supernatural, Fantasy",
+            synopsis = "A youth begins a quest to fight demons and turn his sister back into a human after his family is slaughtered.",
+            totalProgress = 55,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg",
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1 (Tanjiro Kamado, Unwavering Resolve)\",\"episodeCount\":26,\"airYear\":\"2019\"},{\"seasonNumber\":2,\"name\":\"Season 2 (Mugen Train & Entertainment District)\",\"episodeCount\":18,\"airYear\":\"2021\"},{\"seasonNumber\":3,\"name\":\"Season 3 (Swordsmith Village Arc)\",\"episodeCount\":11,\"airYear\":\"2023\"},{\"seasonNumber\":4,\"name\":\"Season 4 (Hashira Training Arc)\",\"episodeCount\":8,\"airYear\":\"2024\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-jjk",
+            title = "Jujutsu Kaisen",
+            category = MediaType.ANIME,
+            releaseYear = "2020",
+            creator = "MAPPA / Gege Akutami",
+            genres = "Action, Supernatural, Fantasy",
+            synopsis = "A boy swallows a cursed talisman - the finger of a demon - and becomes cursed himself, joining a secret school of Jujutsu sorcerers.",
+            totalProgress = 47,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/hFWP5whq9G4n4YqK5o4H26mB2lT.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/jB2huP59q0aI1E74x716278.jpg",
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":24,\"airYear\":\"2020\"},{\"seasonNumber\":2,\"name\":\"Season 2 (Hidden Inventory & Shibuya)\",\"episodeCount\":23,\"airYear\":\"2023\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-deathnote",
+            title = "Death Note",
+            category = MediaType.ANIME,
+            releaseYear = "2006",
+            creator = "Madhouse / Tsugumi Ohba",
+            genres = "Psychological, Mystery, Thriller",
+            synopsis = "An intelligent high school student goes on a secret crusade to eliminate criminals from the world after discovering a notebook capable of killing anyone whose name is written into it.",
+            totalProgress = 37,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/iigTJJskR1PcjjT09AcNe0qaoCl.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/7k31209378.jpg",
+            defaultRating = 4.9f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":37,\"airYear\":\"2006\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-frieren",
+            title = "Frieren: Beyond Journey's End",
+            category = MediaType.ANIME,
+            releaseYear = "2023",
+            creator = "Madhouse / Kanehito Yamada",
+            genres = "Fantasy, Adventure, Drama",
+            synopsis = "An elf mage reflects on life and mortality as she embarks on a journey to the final resting place of souls following the defeat of the Demon King.",
+            totalProgress = 28,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+            defaultRating = 5.0f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":28,\"airYear\":\"2023\"}]"
+        ),
+        SearchResultItem(
+            id = "ani-spyxfamily",
+            title = "Spy x Family",
+            category = MediaType.ANIME,
+            releaseYear = "2022",
+            creator = "WIT STUDIO & CloverWorks",
+            genres = "Comedy, Action, Slice of Life",
+            synopsis = "A spy on an undercover mission marries a telepathic orphan girl and a skilled assassin, with none of them knowing the others' secrets.",
+            totalProgress = 37,
+            thumbnailUrl = "https://image.tmdb.org/t/p/w500/3r4LYGFbgm95G6tq0kdnf4d5z.jpg",
+            backdropUrl = "https://image.tmdb.org/t/p/w780/3r4LYGFbgm95G6tq0kdnf4d5z.jpg",
+            defaultRating = 4.8f,
+            seasonsData = "[{\"seasonNumber\":1,\"name\":\"Season 1\",\"episodeCount\":25,\"airYear\":\"2022\"},{\"seasonNumber\":2,\"name\":\"Season 2\",\"episodeCount\":12,\"airYear\":\"2023\"}]"
         ),
 
         // MUSIC ALBUMS
@@ -399,7 +571,17 @@ class MediaSearchEngine {
             apiResults
         }
 
-        val combined = (filteredApi + catalogMatches).distinctBy { "${it.category}-${it.title.lowercase().trim()}" }
+        val combined = (filteredApi + catalogMatches)
+            .filterNot { item ->
+                item.category == MediaType.MUSIC && isMusicSingle(
+                    title = item.title,
+                    primaryType = null,
+                    trackCount = item.totalProgress,
+                    synopsis = item.synopsis,
+                    genres = item.genres
+                )
+            }
+            .distinctBy { "${it.category}-${it.title.lowercase().trim()}" }
 
         // Sort results by relevancy and popularity across all media types
         val sortedResults = combined.sortedByDescending { item ->
@@ -738,7 +920,7 @@ class MediaSearchEngine {
                         creator = "IMDb Feature",
                         genres = "Movie, Cinema",
                         synopsis = "Feature film '$title' ($year).",
-                        totalProgress = 120,
+                        totalProgress = 0,
                         thumbnailUrl = poster.ifBlank { null },
                         backdropUrl = poster.ifBlank { null },
                         defaultRating = 4.7f
@@ -786,7 +968,7 @@ class MediaSearchEngine {
                         creator = "TMDb Feature",
                         genres = "Movie, Cinema",
                         synopsis = if (overview.isNotBlank()) overview else "TMDb Movie Result",
-                        totalProgress = 120,
+                        totalProgress = 0,
                         thumbnailUrl = posterUrl,
                         backdropUrl = backdropUrl,
                         defaultRating = (voteAvg / 2.0).toFloat().coerceIn(1.0f, 5.0f)
@@ -825,6 +1007,11 @@ class MediaSearchEngine {
                     "https://image.tmdb.org/t/p/w780$backdropPath"
                 } else posterUrl
 
+                // Fetch season info for TV results if possible, or build structured seasons
+                val seasonDetails = fetchTmdbTvShowDetails(id, key)
+                val totalEpisodes = seasonDetails?.first ?: 12
+                val seasonsJson = seasonDetails?.second ?: TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(totalEpisodes))
+
                 results.add(
                     SearchResultItem(
                         id = "tmdb-tv-$id",
@@ -834,15 +1021,42 @@ class MediaSearchEngine {
                         creator = "TV Network",
                         genres = "TV Series, Drama",
                         synopsis = if (overview.isNotBlank()) overview else "TMDb TV Series Result",
-                        totalProgress = 12,
+                        totalProgress = totalEpisodes,
                         thumbnailUrl = posterUrl,
                         backdropUrl = backdropUrl,
-                        defaultRating = (voteAvg / 2.0).toFloat().coerceIn(1.0f, 5.0f)
+                        defaultRating = (voteAvg / 2.0).toFloat().coerceIn(1.0f, 5.0f),
+                        seasonsData = seasonsJson
                     )
                 )
             }
             if (items.length() > 0) break
         }
+    }
+
+    private fun fetchTmdbTvShowDetails(tmdbId: Long, key: String): Pair<Int, String?>? {
+        try {
+            val urlStr = "https://api.themoviedb.org/3/tv/$tmdbId?api_key=$key&language=en-US"
+            val jsonStr = httpGet(urlStr) ?: return null
+            val root = JSONObject(jsonStr)
+            val seasonsArr = root.optJSONArray("seasons") ?: return null
+            val list = mutableListOf<TvSeason>()
+            for (i in 0 until seasonsArr.length()) {
+                val s = seasonsArr.getJSONObject(i)
+                val sNum = s.optInt("season_number", -1)
+                if (sNum <= 0) continue // Skip specials (Season 0)
+                val sName = s.optString("name", "Season $sNum")
+                val epCount = s.optInt("episode_count", 10).let { if (it <= 0) 10 else it }
+                val airDate = s.optString("air_date", "").take(4).ifBlank { null }
+                val sOverview = s.optString("overview", "").ifBlank { null }
+                list.add(TvSeason(seasonNumber = sNum, name = sName, episodeCount = epCount, airYear = airDate, overview = sOverview))
+            }
+            if (list.isNotEmpty()) {
+                val total = list.sumOf { it.episodeCount }
+                return Pair(total, TvSeason.toJsonArray(list))
+            }
+        } catch (e: Exception) {
+        }
+        return null
     }
 
     // ComicVine API Integration for Comics
@@ -1170,6 +1384,10 @@ class MediaSearchEngine {
             var poster = imageObj?.optString("original") ?: imageObj?.optString("medium") ?: ""
             if (poster == "null") poster = ""
 
+            val seasonsDetails = fetchTvMazeSeasons(id)
+            val totalEpisodes = seasonsDetails?.first ?: 12
+            val seasonsJson = seasonsDetails?.second ?: TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(totalEpisodes))
+
             results.add(
                 SearchResultItem(
                     id = "tvmaze-$id",
@@ -1179,13 +1397,38 @@ class MediaSearchEngine {
                     creator = "TV Network",
                     genres = genreStr,
                     synopsis = summaryRaw.take(240) + "...",
-                    totalProgress = 12,
+                    totalProgress = totalEpisodes,
                     thumbnailUrl = poster.ifBlank { null },
                     backdropUrl = poster.ifBlank { null },
-                    defaultRating = (rating / 2.0).toFloat().coerceIn(1.0f, 5.0f)
+                    defaultRating = (rating / 2.0).toFloat().coerceIn(1.0f, 5.0f),
+                    seasonsData = seasonsJson
                 )
             )
         }
+    }
+
+    private fun fetchTvMazeSeasons(showId: Long): Pair<Int, String?>? {
+        try {
+            val urlStr = "https://api.tvmaze.com/shows/$showId/seasons"
+            val jsonStr = httpGet(urlStr) ?: return null
+            val arr = JSONArray(jsonStr)
+            val list = mutableListOf<TvSeason>()
+            for (i in 0 until arr.length()) {
+                val s = arr.getJSONObject(i)
+                val sNum = s.optInt("number", i + 1)
+                val name = s.optString("name", "Season $sNum").ifBlank { "Season $sNum" }
+                val epCount = s.optInt("episodeOrder", 10).let { if (it <= 0) 10 else it }
+                val premiere = s.optString("premiereDate", "").take(4).ifBlank { null }
+                val summary = s.optString("summary", "").replace(Regex("<[^>]*>"), "").ifBlank { null }
+                list.add(TvSeason(seasonNumber = sNum, name = name, episodeCount = epCount, airYear = premiere, overview = summary))
+            }
+            if (list.isNotEmpty()) {
+                val total = list.sumOf { it.episodeCount }
+                return Pair(total, TvSeason.toJsonArray(list))
+            }
+        } catch (e: Exception) {
+        }
+        return null
     }
 
     private fun fetchJikanAnime(encodedQuery: String, results: MutableList<SearchResultItem>) {
@@ -1330,7 +1573,7 @@ class MediaSearchEngine {
                     genres = genre,
                     synopsis = description.take(220) + "...",
                     totalProgress = when (filterCategory) {
-                        MediaType.MOVIE -> 120
+                        MediaType.MOVIE -> 0
                         MediaType.TV_SHOW -> 12
                         MediaType.GAME -> 40
                         else -> 100
@@ -1343,12 +1586,69 @@ class MediaSearchEngine {
         }
     }
 
-    // MusicBrainz Album and Artist Integration
+    /**
+     * Checks if a music item is a Single (or single-track release), so that
+     * music search results strictly and exclusively return full albums (LP) and Extended Plays (EP).
+     */
+    private fun isMusicSingle(
+        title: String,
+        primaryType: String? = null,
+        trackCount: Int = 10,
+        synopsis: String? = null,
+        genres: String? = null
+    ): Boolean {
+        val lowerTitle = title.trim().lowercase()
+        val lowerType = primaryType?.trim()?.lowercase() ?: ""
+        val lowerSynopsis = synopsis?.lowercase() ?: ""
+        val lowerGenres = genres?.lowercase() ?: ""
+
+        // 1. MusicBrainz / iTunes / Deezer explicit type check
+        if (lowerType == "single" || lowerType == "single track") {
+            return true
+        }
+
+        // 2. Title suffix / format indicating a single release
+        if (lowerTitle.endsWith(" - single") ||
+            lowerTitle.endsWith(" (single)") ||
+            lowerTitle.endsWith(" [single]") ||
+            lowerTitle.endsWith(" - single version") ||
+            lowerTitle.endsWith(" - single edit") ||
+            lowerTitle.endsWith(" (single version)") ||
+            lowerTitle.endsWith(" (single edit)") ||
+            lowerTitle.contains(" - single -") ||
+            lowerTitle.contains(" (single track)")
+        ) {
+            return true
+        }
+
+        // 3. Track count heuristic: 1 track is always a single unless it explicitly states EP in the title
+        val isEpMentioned = lowerTitle.contains(" ep") ||
+                lowerTitle.contains("(ep)") ||
+                lowerTitle.contains("[ep]") ||
+                lowerTitle.endsWith(" - ep") ||
+                lowerTitle.contains("extended play") ||
+                lowerType == "ep"
+
+        if (trackCount <= 1 && !isEpMentioned) {
+            return true
+        }
+
+        // 4. Synopsis or genres explicitly marking standalone single
+        if ((lowerSynopsis.contains("single by") || lowerSynopsis.startsWith("single ") || lowerGenres.contains("single"))
+            && !isEpMentioned && lowerType != "album" && lowerType != "ep"
+        ) {
+            return true
+        }
+
+        return false
+    }
+
+    // MusicBrainz Album and Artist Integration (LP & EP only)
     private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         val seenMbids = mutableSetOf<String>()
 
-        // 1. Search release-groups by query (finds albums matching title, artist, or tags)
-        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery&fmt=json&limit=25"
+        // 1. Search release-groups by query for Albums and EPs
+        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery%20AND%20(primarytype:album%20OR%20primarytype:ep)&fmt=json&limit=30"
         parseMusicBrainzReleaseGroups(rgUrl, seenMbids, results)
 
         // 2. Search artist first; if matched, fetch artist's full discography of release-groups (albums & EPs)
@@ -1384,14 +1684,24 @@ class MediaSearchEngine {
                 val rg = releaseGroups.getJSONObject(i)
                 val mbid = rg.optString("id")
                 if (mbid.isBlank() || seenMbids.contains(mbid)) continue
-                seenMbids.add(mbid)
 
                 val title = rg.optString("title")
                 if (title.isBlank()) continue
 
-                val firstReleaseDate = rg.optString("first-release-date", "2020").take(4)
                 val primaryType = rg.optString("primary-type", "Album")
+                // Strictly allow only Album (LP) or EP; exclude singles or secondary non-LP/EP releases
+                if (primaryType.equals("Single", ignoreCase = true)) continue
+                if (primaryType.isNotBlank() && !primaryType.equals("Album", ignoreCase = true) && !primaryType.equals("EP", ignoreCase = true)) {
+                    continue
+                }
 
+                if (isMusicSingle(title = title, primaryType = primaryType, trackCount = 10)) {
+                    continue
+                }
+
+                seenMbids.add(mbid)
+
+                val firstReleaseDate = rg.optString("first-release-date", "2020").take(4)
                 var artistName = "Music Artist"
                 val artistCredits = rg.optJSONArray("artist-credit")
                 if (artistCredits != null && artistCredits.length() > 0) {
@@ -1409,7 +1719,10 @@ class MediaSearchEngine {
                         .mapNotNull { tags.optJSONObject(it)?.optString("name") }
                         .filter { it.isNotBlank() }
                         .joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }
-                } else primaryType
+                } else if (primaryType.equals("EP", ignoreCase = true)) "EP" else "Studio Album"
+
+                val isEp = primaryType.equals("EP", ignoreCase = true) || title.contains(" EP", ignoreCase = true) || title.contains("(EP)", ignoreCase = true)
+                val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
 
                 // Cover art archive
                 val coverUrl = "https://coverartarchive.org/release-group/$mbid/front-500"
@@ -1421,9 +1734,9 @@ class MediaSearchEngine {
                         category = MediaType.MUSIC,
                         releaseYear = if (firstReleaseDate.isNotBlank()) firstReleaseDate else "2020",
                         creator = artistName,
-                        genres = if (genres.isNotBlank()) genres else "Album",
-                        synopsis = "$primaryType by $artistName ($firstReleaseDate).",
-                        totalProgress = 10,
+                        genres = if (genres.isNotBlank()) genres else releaseTypeBadge,
+                        synopsis = "$releaseTypeBadge by $artistName ($firstReleaseDate).",
+                        totalProgress = if (isEp) 5 else 10,
                         thumbnailUrl = coverUrl,
                         backdropUrl = coverUrl,
                         defaultRating = 4.8f
@@ -1435,12 +1748,12 @@ class MediaSearchEngine {
         }
     }
 
-    // iTunes Music Album Search Integration
+    // iTunes Music Album Search Integration (LP & EP only)
     private fun fetchItunesAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         val seenIds = mutableSetOf<String>()
 
         // 1. Direct album query
-        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=25"
+        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=30"
         parseItunesAlbums(albumUrl, seenIds, results)
 
         // 2. Artist search -> lookup discography of albums
@@ -1455,7 +1768,7 @@ class MediaSearchEngine {
                         val artistObj = artistResults.getJSONObject(i)
                         val artistId = artistObj.optLong("artistId", 0L)
                         if (artistId > 0) {
-                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=25"
+                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=30"
                             parseItunesAlbums(lookupUrl, seenIds, results)
                         }
                     }
@@ -1476,20 +1789,37 @@ class MediaSearchEngine {
                 val wrapperType = item.optString("wrapperType")
                 if (wrapperType.isNotEmpty() && wrapperType != "collection") continue
 
+                val collectionType = item.optString("collectionType", "")
+                if (collectionType.equals("Single", ignoreCase = true)) continue
+
+                val albumName = item.optString("collectionName", item.optString("trackName", ""))
+                if (albumName.isBlank()) continue
+
+                val trackCount = item.optInt("trackCount", 10)
+
+                // Exclude singles, require LP or EP
+                if (isMusicSingle(title = albumName, primaryType = collectionType, trackCount = trackCount)) {
+                    continue
+                }
+
                 val collectionId = item.optLong("collectionId", 0L)
                 val collectionIdStr = if (collectionId > 0) "$collectionId" else UUID.randomUUID().toString()
                 if (seenIds.contains(collectionIdStr)) continue
                 seenIds.add(collectionIdStr)
 
-                val albumName = item.optString("collectionName", item.optString("trackName", ""))
-                if (albumName.isBlank()) continue
-
                 val artistName = item.optString("artistName", "Artist")
                 val artwork = item.optString("artworkUrl100", "").replace("100x100bb", "600x600bb")
-                val trackCount = item.optInt("trackCount", 10)
                 val genre = item.optString("primaryGenreName", "Music")
                 val releaseDate = item.optString("releaseDate", "2023").take(4)
                 val copyright = item.optString("copyright", "")
+
+                val isEp = collectionType.equals("EP", ignoreCase = true) ||
+                        albumName.contains(" - EP", ignoreCase = true) ||
+                        albumName.contains("(EP)", ignoreCase = true) ||
+                        albumName.contains("[EP]", ignoreCase = true) ||
+                        trackCount in 2..6
+
+                val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
 
                 results.add(
                     SearchResultItem(
@@ -1499,8 +1829,8 @@ class MediaSearchEngine {
                         releaseYear = if (releaseDate.isNotBlank()) releaseDate else "2023",
                         creator = artistName,
                         genres = genre,
-                        synopsis = if (copyright.isNotBlank()) "$albumName by $artistName. $copyright" else "Studio album by $artistName ($releaseDate) containing $trackCount tracks.",
-                        totalProgress = if (trackCount > 0) trackCount else 10,
+                        synopsis = if (copyright.isNotBlank()) "$albumName ($releaseTypeBadge) by $artistName. $copyright" else "$releaseTypeBadge by $artistName ($releaseDate) containing $trackCount tracks.",
+                        totalProgress = if (trackCount > 0) trackCount else if (isEp) 5 else 10,
                         thumbnailUrl = artwork.ifBlank { null },
                         backdropUrl = artwork.ifBlank { null },
                         defaultRating = 4.8f
@@ -1512,11 +1842,11 @@ class MediaSearchEngine {
         }
     }
 
-    // Deezer Music Album Search Integration
+    // Deezer Music Album Search Integration (LP & EP only)
     private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>) {
         val seenIds = mutableSetOf<String>()
 
-        val albumUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=25"
+        val albumUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=30"
         val jsonStr = httpGet(albumUrl)
         if (jsonStr != null) {
             try {
@@ -1525,17 +1855,36 @@ class MediaSearchEngine {
                 if (data != null) {
                     for (i in 0 until data.length()) {
                         val albumObj = data.getJSONObject(i)
+                        val recordType = albumObj.optString("record_type", "").lowercase()
+                        if (recordType == "single") continue
+                        if (recordType.isNotBlank() && recordType != "album" && recordType != "ep" && recordType != "compile") continue
+
                         val idStr = albumObj.optString("id", "")
                         if (idStr.isBlank() || seenIds.contains(idStr)) continue
-                        seenIds.add(idStr)
 
                         val title = albumObj.optString("title", "")
                         if (title.isBlank()) continue
 
+                        val nbTracks = albumObj.optInt("nb_tracks", 10)
+
+                        // Exclude singles
+                        if (isMusicSingle(title = title, primaryType = recordType, trackCount = nbTracks)) {
+                            continue
+                        }
+
+                        seenIds.add(idStr)
+
                         val artistObj = albumObj.optJSONObject("artist")
                         val artistName = artistObj?.optString("name", "Artist") ?: "Artist"
                         val coverUrl = albumObj.optString("cover_big", albumObj.optString("cover_medium", ""))
-                        val nbTracks = albumObj.optInt("nb_tracks", 10)
+
+                        val isEp = recordType == "ep" ||
+                                title.contains(" - EP", ignoreCase = true) ||
+                                title.contains("(EP)", ignoreCase = true) ||
+                                title.contains("[EP]", ignoreCase = true) ||
+                                nbTracks in 2..6
+
+                        val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
 
                         results.add(
                             SearchResultItem(
@@ -1544,9 +1893,9 @@ class MediaSearchEngine {
                                 category = MediaType.MUSIC,
                                 releaseYear = "2022",
                                 creator = artistName,
-                                genres = "Music, Album",
-                                synopsis = "Album by $artistName.",
-                                totalProgress = if (nbTracks > 0) nbTracks else 10,
+                                genres = "Music, $releaseTypeBadge",
+                                synopsis = "$releaseTypeBadge by $artistName.",
+                                totalProgress = if (nbTracks > 0) nbTracks else if (isEp) 5 else 10,
                                 thumbnailUrl = coverUrl.ifBlank { null },
                                 backdropUrl = coverUrl.ifBlank { null },
                                 defaultRating = 4.8f
@@ -1579,7 +1928,7 @@ class MediaSearchEngine {
                         creator = "Wikipedia Search",
                         genres = "General",
                         synopsis = desc.ifBlank { "Media result for $title." },
-                        totalProgress = 100,
+                        totalProgress = if (filterCategory == MediaType.MOVIE) 0 else 100,
                         thumbnailUrl = null,
                         backdropUrl = null,
                         defaultRating = 4.5f
