@@ -28,7 +28,7 @@ fun CategoryFilterRow(
     selectedCategory: MediaType?,
     onCategorySelected: (MediaType?) -> Unit,
     modifier: Modifier = Modifier,
-    showAllOption: Boolean = true
+    showAllOption: Boolean = false
 ) {
     val scrollState = rememberScrollState()
 
@@ -67,11 +67,7 @@ fun CategoryFilterRow(
             FilterChip(
                 selected = isSelected,
                 onClick = {
-                    if (showAllOption) {
-                        onCategorySelected(if (isSelected) null else category)
-                    } else {
-                        onCategorySelected(category)
-                    }
+                    onCategorySelected(if (isSelected) null else category)
                 },
                 label = { Text(category.displayName, fontSize = 13.sp) },
                 leadingIcon = {

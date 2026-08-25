@@ -167,10 +167,15 @@ class MediaRepository(private val mediaDao: MediaDao) {
     suspend fun updateStatus(id: String, newStatus: MediaStatus) {
         val current = mediaDao.getMediaByIdDirect(id) ?: return
         var newProgress = current.progress
+        var newTotalProgress = current.totalProgress
         var newTimesWatched = current.timesWatched
         if (newStatus == MediaStatus.COMPLETED) {
-            if (current.totalProgress > 0) {
-                newProgress = current.totalProgress
+            val seasons = current.getSeasons()
+            val seasonTotalEps = if (seasons.isNotEmpty()) seasons.sumOf { it.episodeCount } else 0
+            val effectiveTotal = if (seasonTotalEps > 0) seasonTotalEps else current.totalProgress
+            if (effectiveTotal > 0) {
+                newProgress = effectiveTotal
+                newTotalProgress = effectiveTotal
             }
             if (newTimesWatched == 0) {
                 newTimesWatched = 1
@@ -180,6 +185,7 @@ class MediaRepository(private val mediaDao: MediaDao) {
             current.copy(
                 status = newStatus,
                 progress = newProgress,
+                totalProgress = newTotalProgress,
                 timesWatched = newTimesWatched,
                 lastUpdated = System.currentTimeMillis()
             )

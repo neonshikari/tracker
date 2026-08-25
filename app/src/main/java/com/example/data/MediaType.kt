@@ -29,7 +29,7 @@ enum class MediaType(
     MUSIC("Music", "Tracks", ColorMusic);
 
     val hasProgressTracking: Boolean
-        get() = this != MOVIE
+        get() = this != MOVIE && this != MUSIC
 
     fun getTimesConsumedVerb(): String {
         return when (this) {

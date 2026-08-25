@@ -121,6 +121,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(searchItem.totalProgress))
             } else null
 
+            val parsedSeasons = TvSeason.parseList(finalSeasonsData)
+            val seasonEpisodeSum = if (parsedSeasons.isNotEmpty()) parsedSeasons.sumOf { it.episodeCount } else searchItem.totalProgress
+            val effectiveTotal = if (seasonEpisodeSum > 0) seasonEpisodeSum else searchItem.totalProgress
+
+            val computedProgress = when {
+                isMovie -> 0
+                status == MediaStatus.COMPLETED && effectiveTotal > 0 -> effectiveTotal
+                else -> initialProgress
+            }
+
             val finalTracksData = searchItem.tracksData ?: if (searchItem.category == MediaType.MUSIC && searchItem.totalProgress > 0) {
                 AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(searchItem.totalProgress, searchItem.title))
             } else null
@@ -133,8 +143,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 status = status,
                 rating = 0.0f, // Your rating is empty (0.0) by default
                 timesWatched = initialTimesWatched,
-                progress = if (isMovie) 0 else initialProgress,
-                totalProgress = if (isMovie) 0 else searchItem.totalProgress,
+                progress = computedProgress,
+                totalProgress = if (isMovie) 0 else effectiveTotal,
                 thumbnailUrl = searchItem.thumbnailUrl,
                 backdropUrl = searchItem.backdropUrl,
                 releaseYear = searchItem.releaseYear,
@@ -171,6 +181,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(totalProgress))
             } else null
 
+            val parsedSeasons = TvSeason.parseList(finalSeasonsData)
+            val seasonEpisodeSum = if (parsedSeasons.isNotEmpty()) parsedSeasons.sumOf { it.episodeCount } else totalProgress
+            val effectiveTotal = if (seasonEpisodeSum > 0) seasonEpisodeSum else totalProgress
+
+            val computedProgress = when {
+                isMovie -> 0
+                status == MediaStatus.COMPLETED && effectiveTotal > 0 -> effectiveTotal
+                else -> initialProgress
+            }
+
             val finalTracksData = tracksData ?: if (category == MediaType.MUSIC && totalProgress > 0) {
                 AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(totalProgress, title))
             } else null
@@ -179,8 +199,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 title = title,
                 category = category,
                 status = status,
-                progress = if (isMovie) 0 else initialProgress,
-                totalProgress = if (isMovie) 0 else totalProgress,
+                progress = computedProgress,
+                totalProgress = if (isMovie) 0 else effectiveTotal,
                 rating = rating,
                 timesWatched = if (timesWatched > 0) timesWatched else (if (status == MediaStatus.COMPLETED) 1 else 0),
                 creator = creator,

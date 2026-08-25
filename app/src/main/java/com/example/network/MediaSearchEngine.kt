@@ -411,7 +411,8 @@ class MediaSearchEngine {
             totalProgress = 10,
             thumbnailUrl = "https://coverartarchive.org/release-group/a5f22f7f-0545-4235-8664-969d2d0f074a/front-500",
             backdropUrl = "https://coverartarchive.org/release-group/a5f22f7f-0545-4235-8664-969d2d0f074a/front-500",
-            defaultRating = 5.0f
+            defaultRating = 5.0f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(10, "The Dark Side of the Moon"))
         ),
         SearchResultItem(
             id = "album-abbeyroad",
@@ -424,7 +425,8 @@ class MediaSearchEngine {
             totalProgress = 17,
             thumbnailUrl = "https://coverartarchive.org/release-group/5fb5eb5e-56e6-3195-a2fe-fe813eb9ee8e/front-500",
             backdropUrl = "https://coverartarchive.org/release-group/5fb5eb5e-56e6-3195-a2fe-fe813eb9ee8e/front-500",
-            defaultRating = 5.0f
+            defaultRating = 5.0f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(17, "Abbey Road"))
         ),
         SearchResultItem(
             id = "album-thriller",
@@ -437,7 +439,8 @@ class MediaSearchEngine {
             totalProgress = 9,
             thumbnailUrl = "https://coverartarchive.org/release-group/f3f382dc-3904-3758-b6ff-aa7d4b4a11f2/front-500",
             backdropUrl = "https://coverartarchive.org/release-group/f3f382dc-3904-3758-b6ff-aa7d4b4a11f2/front-500",
-            defaultRating = 5.0f
+            defaultRating = 5.0f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(9, "Thriller"))
         ),
         SearchResultItem(
             id = "album-ram",
@@ -450,7 +453,8 @@ class MediaSearchEngine {
             totalProgress = 13,
             thumbnailUrl = "https://coverartarchive.org/release-group/8c7e0c45-ca68-45b0-8c29-450f3b499120/front-500",
             backdropUrl = "https://coverartarchive.org/release-group/8c7e0c45-ca68-45b0-8c29-450f3b499120/front-500",
-            defaultRating = 4.9f
+            defaultRating = 4.9f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(13, "Random Access Memories"))
         ),
         SearchResultItem(
             id = "album-1989",
@@ -573,12 +577,14 @@ class MediaSearchEngine {
 
         val combined = (filteredApi + catalogMatches)
             .filterNot { item ->
-                item.category == MediaType.MUSIC && isMusicSingle(
-                    title = item.title,
-                    primaryType = null,
-                    trackCount = item.totalProgress,
-                    synopsis = item.synopsis,
-                    genres = item.genres
+                item.category == MediaType.MUSIC && (
+                    isMusicSingle(
+                        title = item.title,
+                        primaryType = null,
+                        trackCount = item.totalProgress,
+                        synopsis = item.synopsis,
+                        genres = item.genres
+                    ) || isDeluxeAlbum(item.title)
                 )
             }
             .distinctBy { "${it.category}-${it.title.lowercase().trim()}" }
@@ -874,6 +880,9 @@ class MediaSearchEngine {
                 (0 until genresArr.length()).joinToString(", ") { genresArr.getString(it) }
             } else if (type == "ANIME") "Anime" else "Manga"
 
+            val epTotal = if (type == "ANIME") (if (episodes > 0) episodes else 24) else (if (chapters > 0) chapters else 100)
+            val animeSeasons = if (type == "ANIME") com.example.data.TvSeason.toJsonArray(com.example.data.TvSeason.generateDefaultSeasons(epTotal)) else null
+
             results.add(
                 SearchResultItem(
                     id = "anilist-${type.lowercase()}-$id",
@@ -883,10 +892,11 @@ class MediaSearchEngine {
                     creator = creatorName,
                     genres = genreStr,
                     synopsis = if (desc.isNotBlank()) desc.take(250) + "..." else "AniList $type entry.",
-                    totalProgress = if (type == "ANIME") (if (episodes > 0) episodes else 24) else (if (chapters > 0) chapters else 100),
+                    totalProgress = epTotal,
                     thumbnailUrl = coverUrl.ifBlank { null },
                     backdropUrl = if (bannerUrl.isNotBlank() && bannerUrl != "null") bannerUrl else coverUrl.ifBlank { null },
-                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f)
+                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f),
+                    seasonsData = animeSeasons
                 )
             )
         }
@@ -1344,6 +1354,9 @@ class MediaSearchEngine {
             var posterUrl = posterObj?.optString("medium") ?: posterObj?.optString("small") ?: posterObj?.optString("original") ?: ""
             if (posterUrl == "null") posterUrl = ""
 
+            val epTotal = if (episodeCount > 0) episodeCount else 24
+            val animeSeasons = com.example.data.TvSeason.toJsonArray(com.example.data.TvSeason.generateDefaultSeasons(epTotal))
+
             results.add(
                 SearchResultItem(
                     id = "kitsu-ani-${item.optString("id")}",
@@ -1353,10 +1366,11 @@ class MediaSearchEngine {
                     creator = "Anime Studio",
                     genres = "Anime, Fantasy, Sci-Fi",
                     synopsis = synopsis + if (synopsis.length >= 250) "..." else "",
-                    totalProgress = if (episodeCount > 0) episodeCount else 24,
+                    totalProgress = epTotal,
                     thumbnailUrl = posterUrl.ifBlank { null },
                     backdropUrl = posterUrl.ifBlank { null },
-                    defaultRating = (ratingRaw / 20.0).toFloat().coerceIn(1.0f, 5.0f)
+                    defaultRating = (ratingRaw / 20.0).toFloat().coerceIn(1.0f, 5.0f),
+                    seasonsData = animeSeasons
                 )
             )
         }
@@ -1449,6 +1463,9 @@ class MediaSearchEngine {
             if (poster == "null") poster = ""
             val year = item.optInt("year", 2023).toString()
 
+            val epTotal = if (episodes > 0) episodes else 24
+            val animeSeasons = com.example.data.TvSeason.toJsonArray(com.example.data.TvSeason.generateDefaultSeasons(epTotal))
+
             results.add(
                 SearchResultItem(
                     id = "jikan-ani-$malId",
@@ -1458,10 +1475,11 @@ class MediaSearchEngine {
                     creator = "MyAnimeList Studio",
                     genres = "Anime, Fantasy, Action",
                     synopsis = synopsis,
-                    totalProgress = if (episodes > 0) episodes else 24,
+                    totalProgress = epTotal,
                     thumbnailUrl = poster.ifBlank { null },
                     backdropUrl = poster.ifBlank { null },
-                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f)
+                    defaultRating = score.toFloat().coerceIn(1.0f, 5.0f),
+                    seasonsData = animeSeasons
                 )
             )
         }
@@ -1643,6 +1661,146 @@ class MediaSearchEngine {
         return false
     }
 
+    private fun isDeluxeAlbum(title: String): Boolean {
+        val lower = title.trim().lowercase()
+        return lower.contains("deluxe") ||
+               lower.contains("expanded edition") ||
+               lower.contains("bonus track") ||
+               lower.contains("super deluxe") ||
+               lower.contains("collector's edition") ||
+               lower.contains("collectors edition") ||
+               lower.contains("special edition") ||
+               lower.contains("anniversary edition") ||
+               lower.contains("complete edition") ||
+               lower.contains("reissue") ||
+               lower.contains("extended edition") ||
+               lower.contains("edition deluxe")
+    }
+
+    private fun fetchItunesAlbumTracks(collectionId: Long): String? {
+        if (collectionId <= 0L) return null
+        try {
+            val urlStr = "https://itunes.apple.com/lookup?id=$collectionId&entity=song"
+            val jsonStr = httpGet(urlStr) ?: return null
+            val root = JSONObject(jsonStr)
+            val results = root.optJSONArray("results") ?: return null
+            val tracks = mutableListOf<com.example.data.AlbumTrack>()
+            for (i in 0 until results.length()) {
+                val item = results.getJSONObject(i)
+                if (item.optString("wrapperType") == "track") {
+                    val tName = item.optString("trackName")
+                    if (tName.isNotBlank()) {
+                        val tNum = item.optInt("trackNumber", tracks.size + 1)
+                        val millis = item.optLong("trackTimeMillis", 0L)
+                        val durationStr = if (millis > 0) {
+                            val secs = (millis / 1000) % 60
+                            val mins = (millis / 1000) / 60
+                            "$mins:${if (secs < 10) "0$secs" else "$secs"}"
+                        } else null
+                        val previewUrl = item.optString("previewUrl", "").ifBlank { null }
+                        tracks.add(com.example.data.AlbumTrack(trackNumber = tNum, title = tName, duration = durationStr, previewUrl = previewUrl))
+                    }
+                }
+            }
+            if (tracks.isNotEmpty()) {
+                return com.example.data.AlbumTrack.toJsonArray(tracks)
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+        return null
+    }
+
+    private fun fetchDeezerAlbumTracks(albumId: String): String? {
+        if (albumId.isBlank()) return null
+        try {
+            val urlStr = "https://api.deezer.com/album/$albumId/tracks"
+            val jsonStr = httpGet(urlStr) ?: return null
+            val root = JSONObject(jsonStr)
+            val data = root.optJSONArray("data") ?: return null
+            val tracks = mutableListOf<com.example.data.AlbumTrack>()
+            for (i in 0 until data.length()) {
+                val item = data.getJSONObject(i)
+                val tName = item.optString("title")
+                if (tName.isNotBlank()) {
+                    val tNum = item.optInt("track_position", i + 1)
+                    val secsTotal = item.optInt("duration", 0)
+                    val durationStr = if (secsTotal > 0) {
+                        val mins = secsTotal / 60
+                        val secs = secsTotal % 60
+                        "$mins:${if (secs < 10) "0$secs" else "$secs"}"
+                    } else null
+                    tracks.add(com.example.data.AlbumTrack(trackNumber = tNum, title = tName, duration = durationStr))
+                }
+            }
+            if (tracks.isNotEmpty()) {
+                return com.example.data.AlbumTrack.toJsonArray(tracks)
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+        return null
+    }
+
+    private fun fetchMusicBrainzReleaseGroupTracks(mbid: String, albumTitle: String, artistName: String): String? {
+        if (mbid.isBlank()) return null
+        try {
+            val urlStr = "https://musicbrainz.org/ws/2/release?release-group=$mbid&inc=recordings&fmt=json&limit=1"
+            val jsonStr = httpGet(urlStr) ?: return null
+            val root = JSONObject(jsonStr)
+            val releases = root.optJSONArray("releases")
+            if (releases != null && releases.length() > 0) {
+                val firstRelease = releases.getJSONObject(0)
+                val media = firstRelease.optJSONArray("media")
+                if (media != null && media.length() > 0) {
+                    val tracksList = mutableListOf<com.example.data.AlbumTrack>()
+                    for (mIdx in 0 until media.length()) {
+                        val mediaObj = media.getJSONObject(mIdx)
+                        val tracks = mediaObj.optJSONArray("tracks") ?: continue
+                        for (tIdx in 0 until tracks.length()) {
+                            val tObj = tracks.getJSONObject(tIdx)
+                            val tTitle = tObj.optString("title")
+                            if (tTitle.isNotBlank()) {
+                                val tNumStr = tObj.optString("number")
+                                val tNum = tNumStr.toIntOrNull() ?: (tracksList.size + 1)
+                                val millis = tObj.optLong("length", 0L)
+                                val durationStr = if (millis > 0) {
+                                    val secs = (millis / 1000) % 60
+                                    val mins = (millis / 1000) / 60
+                                    "$mins:${if (secs < 10) "0$secs" else "$secs"}"
+                                } else null
+                                tracksList.add(com.example.data.AlbumTrack(trackNumber = tNum, title = tTitle, duration = durationStr))
+                            }
+                        }
+                    }
+                    if (tracksList.isNotEmpty()) {
+                        return com.example.data.AlbumTrack.toJsonArray(tracksList)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+
+        // iTunes fallback for MusicBrainz release groups
+        try {
+            val searchQuery = java.net.URLEncoder.encode("$artistName $albumTitle", "UTF-8")
+            val itunesUrl = "https://itunes.apple.com/search?term=$searchQuery&entity=album&limit=1"
+            val itunesJson = httpGet(itunesUrl) ?: return null
+            val root = JSONObject(itunesJson)
+            val results = root.optJSONArray("results")
+            if (results != null && results.length() > 0) {
+                val collectionId = results.getJSONObject(0).optLong("collectionId", 0L)
+                if (collectionId > 0L) {
+                    return fetchItunesAlbumTracks(collectionId)
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore
+        }
+        return null
+    }
+
     // MusicBrainz Album and Artist Integration (LP & EP only)
     private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         val seenMbids = mutableSetOf<String>()
@@ -1695,7 +1853,7 @@ class MediaSearchEngine {
                     continue
                 }
 
-                if (isMusicSingle(title = title, primaryType = primaryType, trackCount = 10)) {
+                if (isMusicSingle(title = title, primaryType = primaryType, trackCount = 10) || isDeluxeAlbum(title)) {
                     continue
                 }
 
@@ -1726,6 +1884,10 @@ class MediaSearchEngine {
 
                 // Cover art archive
                 val coverUrl = "https://coverartarchive.org/release-group/$mbid/front-500"
+                val fetchedMbTracks = fetchMusicBrainzReleaseGroupTracks(mbid, title, artistName)
+                val parsedTrackList = com.example.data.AlbumTrack.parseList(fetchedMbTracks)
+                val trackCount = if (parsedTrackList.isNotEmpty()) parsedTrackList.size else (if (isEp) 5 else 10)
+                val tracksJson = fetchedMbTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, title))
 
                 results.add(
                     SearchResultItem(
@@ -1736,10 +1898,11 @@ class MediaSearchEngine {
                         creator = artistName,
                         genres = if (genres.isNotBlank()) genres else releaseTypeBadge,
                         synopsis = "$releaseTypeBadge by $artistName ($firstReleaseDate).",
-                        totalProgress = if (isEp) 5 else 10,
+                        totalProgress = trackCount,
                         thumbnailUrl = coverUrl,
                         backdropUrl = coverUrl,
-                        defaultRating = 4.8f
+                        defaultRating = 4.8f,
+                        tracksData = tracksJson
                     )
                 )
             }
@@ -1797,8 +1960,8 @@ class MediaSearchEngine {
 
                 val trackCount = item.optInt("trackCount", 10)
 
-                // Exclude singles, require LP or EP
-                if (isMusicSingle(title = albumName, primaryType = collectionType, trackCount = trackCount)) {
+                // Exclude singles and deluxe albums, require standard LP or EP
+                if (isMusicSingle(title = albumName, primaryType = collectionType, trackCount = trackCount) || isDeluxeAlbum(albumName)) {
                     continue
                 }
 
@@ -1820,6 +1983,8 @@ class MediaSearchEngine {
                         trackCount in 2..6
 
                 val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
+                val fetchedTracks = fetchItunesAlbumTracks(collectionId)
+                val tracksJson = fetchedTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, albumName))
 
                 results.add(
                     SearchResultItem(
@@ -1833,7 +1998,8 @@ class MediaSearchEngine {
                         totalProgress = if (trackCount > 0) trackCount else if (isEp) 5 else 10,
                         thumbnailUrl = artwork.ifBlank { null },
                         backdropUrl = artwork.ifBlank { null },
-                        defaultRating = 4.8f
+                        defaultRating = 4.8f,
+                        tracksData = tracksJson
                     )
                 )
             }
@@ -1867,8 +2033,8 @@ class MediaSearchEngine {
 
                         val nbTracks = albumObj.optInt("nb_tracks", 10)
 
-                        // Exclude singles
-                        if (isMusicSingle(title = title, primaryType = recordType, trackCount = nbTracks)) {
+                        // Exclude singles and deluxe albums
+                        if (isMusicSingle(title = title, primaryType = recordType, trackCount = nbTracks) || isDeluxeAlbum(title)) {
                             continue
                         }
 
@@ -1885,6 +2051,8 @@ class MediaSearchEngine {
                                 nbTracks in 2..6
 
                         val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
+                        val fetchedTracks = fetchDeezerAlbumTracks(idStr)
+                        val tracksJson = fetchedTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(nbTracks, title))
 
                         results.add(
                             SearchResultItem(
@@ -1898,7 +2066,8 @@ class MediaSearchEngine {
                                 totalProgress = if (nbTracks > 0) nbTracks else if (isEp) 5 else 10,
                                 thumbnailUrl = coverUrl.ifBlank { null },
                                 backdropUrl = coverUrl.ifBlank { null },
-                                defaultRating = 4.8f
+                                defaultRating = 4.8f,
+                                tracksData = tracksJson
                             )
                         )
                     }
