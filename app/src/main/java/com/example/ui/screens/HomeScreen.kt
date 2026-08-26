@@ -37,11 +37,13 @@ import coil.request.ImageRequest
 import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.MediaType
+import androidx.compose.material.icons.filled.CenterFocusWeak
 import com.example.ui.components.AuthDialog
 import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.ImportExportDialog
 import com.example.ui.components.MediaCard
 import com.example.ui.components.StatusFilterRow
+import com.example.ui.components.VisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
@@ -60,13 +62,19 @@ fun HomeScreen(
     val filteredMedia by viewModel.filteredMedia.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val selectedStatus by viewModel.selectedStatus.collectAsState()
+    val selectedSortOption by viewModel.selectedSortOption.collectAsState()
+    val sortDirection by viewModel.sortDirection.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
+    val visualSearchUiState by viewModel.visualSearchUiState.collectAsState()
 
     var showSearchBar by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }
     var showImportExportDialog by remember { mutableStateOf(false) }
+    var showVisualSearchDialog by remember { mutableStateOf(false) }
     var importExportTargetCategory by remember { mutableStateOf<MediaType?>(null) }
+
+    val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
     Scaffold(
         modifier = modifier,
@@ -111,6 +119,22 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        IconButton(
+                            onClick = { showVisualSearchDialog = true },
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, PurplePrimary.copy(alpha = 0.6f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CenterFocusWeak,
+                                contentDescription = "Visual Search Camera",
+                                tint = PurplePrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
                         IconButton(
                             onClick = { showSearchBar = !showSearchBar },
                             modifier = Modifier
@@ -323,7 +347,7 @@ fun HomeScreen(
                 }
             }
 
-            // Category & Status Filters
+            // Category & Status Filters and Sorting Options
             item {
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     Text(
@@ -343,6 +367,15 @@ fun HomeScreen(
                     StatusFilterRow(
                         selectedStatus = selectedStatus,
                         onStatusSelected = { viewModel.selectStatus(it) }
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    com.example.ui.components.SortControlRow(
+                        selectedSortOption = selectedSortOption,
+                        sortDirection = sortDirection,
+                        onSortOptionSelected = { viewModel.selectSortOption(it) },
+                        onToggleDirection = { viewModel.toggleSortDirection() }
                     )
                 }
             }
@@ -431,7 +464,15 @@ fun HomeScreen(
             onDismiss = { showImportExportDialog = false }
         )
     }
+
+    if (isVisualSearchActive) {
+        VisualSearchDialog(
+            viewModel = viewModel,
+            onDismiss = { showVisualSearchDialog = false }
+        )
+    }
 }
+
 
 @Composable
 fun StatBox(

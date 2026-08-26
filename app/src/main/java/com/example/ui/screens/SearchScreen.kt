@@ -28,7 +28,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.MediaStatus
 import com.example.data.SearchResultItem
+import androidx.compose.material.icons.filled.CenterFocusWeak
+import androidx.compose.material.icons.filled.PhotoCamera
 import com.example.ui.components.CategoryFilterRow
+import com.example.ui.components.VisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
@@ -45,8 +48,12 @@ fun SearchScreen(
     val searchResults by viewModel.searchResults.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val userLibrary by viewModel.allMedia.collectAsState()
+    val visualSearchUiState by viewModel.visualSearchUiState.collectAsState()
 
+    var showVisualSearchDialog by remember { mutableStateOf(false) }
     val libraryIds = remember(userLibrary) { userLibrary.map { it.id }.toSet() }
+
+    val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
     Scaffold(
         modifier = modifier,
@@ -84,9 +91,18 @@ fun SearchScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.updateInternetSearchQuery(it) },
-                    placeholder = { Text("Search movies, TV, games, books, music albums...", fontSize = 13.sp, color = OnDarkTextMuted) },
+                    placeholder = { Text("Search movies, TV, games, books, music...", fontSize = 13.sp, color = OnDarkTextMuted) },
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = PurplePrimary)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { showVisualSearchDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.CenterFocusWeak,
+                                contentDescription = "Visual Search Camera",
+                                tint = PurplePrimary
+                            )
+                        }
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -117,6 +133,70 @@ fun SearchScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Visual Search Action Card Banner
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, PurplePrimary.copy(alpha = 0.4f), RoundedCornerShape(14.dp)),
+                color = DarkSurface
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(PurplePrimary.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoCamera,
+                                contentDescription = null,
+                                tint = PurplePrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column {
+                            Text(
+                                text = "Visual Camera Search",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OnDarkTextPrimary
+                            )
+                            Text(
+                                text = "Scan poster, thumbnail, photo or printed title",
+                                fontSize = 11.sp,
+                                color = OnDarkTextMuted
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { showVisualSearchDialog = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                    ) {
+                        Text("Scan", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             // Custom Add Entry Banner
             Surface(
                 modifier = Modifier
@@ -156,6 +236,7 @@ fun SearchScreen(
                     }
                 }
             }
+
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -202,7 +283,15 @@ fun SearchScreen(
             }
         }
     }
+
+    if (isVisualSearchActive) {
+        VisualSearchDialog(
+            viewModel = viewModel,
+            onDismiss = { showVisualSearchDialog = false }
+        )
+    }
 }
+
 
 @Composable
 fun SearchResultCard(

@@ -64,6 +64,16 @@ data class AlbumTrack(
 
             // Famous album tracklists lookup
             when {
+                lowerTitle.contains("meteora") -> {
+                    val names = listOf("Foreword", "Don't Stay", "Somewhere I Belong", "Lying from You", "Hit the Floor", "Easier to Run", "Faint", "Figure.09", "Breaking the Habit", "From the Inside", "Nobody's Listening", "Session", "Numb")
+                    val times = listOf("0:13", "3:07", "3:33", "2:55", "2:44", "3:24", "2:42", "3:17", "3:16", "2:55", "2:58", "2:24", "3:07")
+                    return names.mapIndexed { idx, name -> AlbumTrack(idx + 1, name, times.getOrElse(idx) { "3:10" }) }
+                }
+                lowerTitle.contains("hybrid theory") -> {
+                    val names = listOf("Papercut", "One Step Closer", "With You", "Points of Authority", "Crawling", "Runaway", "By Myself", "In the End", "A Place for My Head", "Forgotten", "Cure for the Itch", "Pushing Me Away")
+                    val times = listOf("3:04", "2:35", "3:23", "3:20", "3:29", "3:04", "3:09", "3:36", "3:04", "3:14", "2:37", "3:11")
+                    return names.mapIndexed { idx, name -> AlbumTrack(idx + 1, name, times.getOrElse(idx) { "3:10" }) }
+                }
                 lowerTitle.contains("dark side of the moon") -> {
                     val names = listOf("Speak to Me", "Breathe (In the Air)", "On the Run", "Time", "The Great Gig in the Sky", "Money", "Us and Them", "Any Colour You Like", "Brain Damage", "Eclipse")
                     val times = listOf("1:05", "2:43", "3:45", "6:53", "4:44", "6:22", "7:49", "3:25", "3:46", "2:10")

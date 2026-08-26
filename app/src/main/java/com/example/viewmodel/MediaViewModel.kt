@@ -13,12 +13,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: MediaRepository
     private val authRepository: AuthRepository
+    private val visualSearchEngine = com.example.network.VisualSearchEngine(com.example.network.MediaSearchEngine())
 
     val currentUser: StateFlow<User?>
     val allUsers: StateFlow<List<User>>
 
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    // Visual Search State
+    sealed interface VisualSearchUiState {
+        object Idle : VisualSearchUiState
+        data class Analyzing(val bitmap: android.graphics.Bitmap) : VisualSearchUiState
+        data class Result(val result: com.example.network.VisualSearchResult) : VisualSearchUiState
+    }
+
+    private val _visualSearchUiState = MutableStateFlow<VisualSearchUiState>(VisualSearchUiState.Idle)
+    val visualSearchUiState: StateFlow<VisualSearchUiState> = _visualSearchUiState.asStateFlow()
 
     init {
         val database = AppDatabase.getDatabase(application)
@@ -47,15 +58,27 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val selectedCategory = MutableStateFlow<MediaType?>(null) // null = All in library
     val selectedStatus = MutableStateFlow<MediaStatus?>(null)     // null = All in library
     val searchQuery = MutableStateFlow("")
+    val selectedSortOption = MutableStateFlow<SortOption>(SortOption.DATE_ADDED)
+    val sortDirection = MutableStateFlow<SortDirection>(SortDirection.DESCENDING)
 
     val filteredMedia: StateFlow<List<MediaItem>> = combine(
         allMedia,
         selectedCategory,
         selectedStatus,
-        searchQuery
-    ) { mediaList, category, status, query ->
+        searchQuery,
+        selectedSortOption,
+        sortDirection
+    ) { flows: Array<*> ->
+        @Suppress("UNCHECKED_CAST")
+        val mediaList = flows[0] as List<MediaItem>
+        val category = flows[1] as MediaType?
+        val status = flows[2] as MediaStatus?
+        val query = flows[3] as String
+        val sortOpt = flows[4] as SortOption
+        val sortDir = flows[5] as SortDirection
+
         val trimmed = query.trim().lowercase()
-        mediaList.filter { item ->
+        val filtered = mediaList.filter { item ->
             val matchesCategory = category == null || item.category == category
             val matchesStatus = status == null || item.status == status
             val matchesQuery = trimmed.isEmpty() ||
@@ -63,6 +86,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     (item.creator?.lowercase()?.contains(trimmed) == true) ||
                     (item.genres?.lowercase()?.contains(trimmed) == true)
             matchesCategory && matchesStatus && matchesQuery
+        }
+
+        val sorted = when (sortOpt) {
+            SortOption.DATE_ADDED -> filtered.sortedBy { it.addedDate }
+            SortOption.DATE_UPDATED -> filtered.sortedBy { it.lastUpdated }
+            SortOption.RELEASE_DATE -> filtered.sortedBy { item ->
+                item.releaseYear?.take(4)?.toIntOrNull() ?: 0
+            }
+            SortOption.TITLE -> filtered.sortedBy { it.title.lowercase() }
+            SortOption.RATING -> filtered.sortedBy { it.rating }
+            SortOption.PROGRESS -> filtered.sortedBy { it.progressPercentage }
+        }
+
+        if (sortDir == SortDirection.DESCENDING) {
+            sorted.reversed()
+        } else {
+            sorted
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -97,6 +137,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         selectedStatus.value = status
     }
 
+    fun selectSortOption(option: SortOption) {
+        if (selectedSortOption.value == option) {
+            // Toggle direction if same option is reselected
+            sortDirection.value = sortDirection.value.toggle()
+        } else {
+            selectedSortOption.value = option
+            // Default direction: TITLE defaults to ASCENDING, others to DESCENDING
+            sortDirection.value = if (option == SortOption.TITLE) SortDirection.ASCENDING else SortDirection.DESCENDING
+        }
+    }
+
+    fun toggleSortDirection() {
+        sortDirection.value = sortDirection.value.toggle()
+    }
+
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
     }
@@ -107,6 +162,32 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectInternetSearchCategory(category: MediaType?) {
         internetSearchCategory.value = category
+    }
+
+    fun startVisualSearch(bitmap: android.graphics.Bitmap, category: MediaType? = internetSearchCategory.value) {
+        _visualSearchUiState.value = VisualSearchUiState.Analyzing(bitmap)
+        viewModelScope.launch {
+            val result = visualSearchEngine.analyzeAndSearch(bitmap, category)
+            _visualSearchUiState.value = VisualSearchUiState.Result(result)
+        }
+    }
+
+    fun reSearchVisualQuery(newQuery: String, bitmap: android.graphics.Bitmap, category: MediaType? = internetSearchCategory.value) {
+        viewModelScope.launch {
+            val results = repository.searchInternetCatalog(newQuery, category)
+            _visualSearchUiState.value = VisualSearchUiState.Result(
+                com.example.network.VisualSearchResult(
+                    bitmap = bitmap,
+                    recognizedText = newQuery,
+                    extractedQuery = newQuery,
+                    matchedItems = results
+                )
+            )
+        }
+    }
+
+    fun clearVisualSearch() {
+        _visualSearchUiState.value = VisualSearchUiState.Idle
     }
 
     fun addFromSearchResult(

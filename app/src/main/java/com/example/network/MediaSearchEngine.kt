@@ -481,6 +481,34 @@ class MediaSearchEngine {
             thumbnailUrl = "https://coverartarchive.org/release-group/f27118bf-bf94-3b60-aa2a-6058d4a3b7d1/front-500",
             backdropUrl = "https://coverartarchive.org/release-group/f27118bf-bf94-3b60-aa2a-6058d4a3b7d1/front-500",
             defaultRating = 4.9f
+        ),
+        SearchResultItem(
+            id = "album-meteora",
+            title = "Meteora",
+            category = MediaType.MUSIC,
+            releaseYear = "2003",
+            creator = "Linkin Park",
+            genres = "Alternative Metal, Nu Metal, Hard Rock",
+            synopsis = "The second studio album by American rock band Linkin Park, featuring Numb, Somewhere I Belong, and Faint.",
+            totalProgress = 13,
+            thumbnailUrl = "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/bf/20/df/bf20dfbd-cb15-772d-efdc-352277cbbcf3/093624881117.jpg/600x600bb.jpg",
+            backdropUrl = "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/bf/20/df/bf20dfbd-cb15-772d-efdc-352277cbbcf3/093624881117.jpg/600x600bb.jpg",
+            defaultRating = 5.0f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(13, "Meteora"))
+        ),
+        SearchResultItem(
+            id = "album-hybridtheory",
+            title = "Hybrid Theory",
+            category = MediaType.MUSIC,
+            releaseYear = "2000",
+            creator = "Linkin Park",
+            genres = "Nu Metal, Rap Rock, Alternative Rock",
+            synopsis = "The debut studio album by Linkin Park, featuring In the End, Crawling, One Step Closer, and Papercut.",
+            totalProgress = 12,
+            thumbnailUrl = "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/93/78/34/937834a3-7d0d-e218-1c4b-32db8eaec55b/093624921608.jpg/600x600bb.jpg",
+            backdropUrl = "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/93/78/34/937834a3-7d0d-e218-1c4b-32db8eaec55b/093624921608.jpg/600x600bb.jpg",
+            defaultRating = 5.0f,
+            tracksData = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(12, "Hybrid Theory"))
         )
     )
 
@@ -539,9 +567,9 @@ class MediaSearchEngine {
                 fetchJikanAnime(encoded, apiResults)
             }
             MediaType.MUSIC -> {
-                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
                 fetchItunesAlbums(encoded, trimmed, apiResults)
                 fetchDeezerAlbums(encoded, apiResults)
+                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
             }
             null -> {
                 // Multi-category search
@@ -576,25 +604,97 @@ class MediaSearchEngine {
         }
 
         val combined = (filteredApi + catalogMatches)
-            .filterNot { item ->
-                item.category == MediaType.MUSIC && (
-                    isMusicSingle(
-                        title = item.title,
-                        primaryType = null,
-                        trackCount = item.totalProgress,
-                        synopsis = item.synopsis,
-                        genres = item.genres
-                    ) || isDeluxeAlbum(item.title)
-                )
-            }
             .distinctBy { "${it.category}-${it.title.lowercase().trim()}" }
 
-        // Sort results by relevancy and popularity across all media types
-        val sortedResults = combined.sortedByDescending { item ->
-            calculateRelevancyAndPopularityScore(item, trimmed)
-        }
+        // Sort results by artist release tier & relevancy across all media types
+        val sortedResults = combined.sortedWith(
+            Comparator { item1, item2 ->
+                val isMusic1 = item1.category == MediaType.MUSIC
+                val isMusic2 = item2.category == MediaType.MUSIC
+
+                if (isMusic1 && isMusic2) {
+                    val tier1 = getMusicReleaseTier(item1)
+                    val tier2 = getMusicReleaseTier(item2)
+
+                    // Check exact title match first if user typed a specific album title
+                    val exact1 = item1.title.equals(trimmed, ignoreCase = true)
+                    val exact2 = item2.title.equals(trimmed, ignoreCase = true)
+
+                    if (exact1 != exact2) {
+                        return@Comparator if (exact1) -1 else 1
+                    }
+
+                    // Sort by Release Tier: LPs (0) -> EPs (1) -> Singles, Mixtapes, Collections, Remixes (2)
+                    if (tier1 != tier2) {
+                        return@Comparator tier1.compareTo(tier2)
+                    }
+                }
+
+                val score1 = calculateRelevancyAndPopularityScore(item1, trimmed)
+                val score2 = calculateRelevancyAndPopularityScore(item2, trimmed)
+                score2.compareTo(score1)
+            }
+        )
 
         return@withContext sortedResults
+    }
+
+    /**
+     * Helper to classify music release into tier:
+     * 0 -> All LPs (Full Studio Albums)
+     * 1 -> EPs
+     * 2 -> Singles, Mixtapes, Collections/Compilations, Remixes, Live Albums, etc.
+     */
+    private fun getMusicReleaseTier(item: SearchResultItem): Int {
+        if (item.category != MediaType.MUSIC) return 0
+
+        val titleLower = item.title.lowercase().trim()
+        val synopsisLower = item.synopsis?.lowercase() ?: ""
+        val genresLower = item.genres?.lowercase() ?: ""
+        val tracks = item.totalProgress
+
+        // 1. Explicit EP check
+        val isEpExplicit = titleLower.contains(" ep") ||
+                titleLower.contains("(ep)") ||
+                titleLower.contains("[ep]") ||
+                titleLower.endsWith(" ep") ||
+                synopsisLower.contains("ep by") ||
+                synopsisLower.contains("extended play") ||
+                genresLower.equals("ep", ignoreCase = true) ||
+                genresLower.contains("ep,") ||
+                genresLower.contains("ep")
+
+        // 2. Singles, Mixtapes, Collections, Compilations, Remixes, Live Albums
+        val isTier2 = titleLower.contains("single") ||
+                titleLower.contains("remix") ||
+                titleLower.contains(" mix") ||
+                titleLower.contains("mixtape") ||
+                titleLower.contains("collection") ||
+                titleLower.contains("compilation") ||
+                titleLower.contains("greatest hits") ||
+                titleLower.contains("best of") ||
+                titleLower.contains("live at") ||
+                titleLower.contains("live in") ||
+                titleLower.contains("anthology") ||
+                synopsisLower.contains("single") ||
+                synopsisLower.contains("remix") ||
+                synopsisLower.contains("mixtape") ||
+                synopsisLower.contains("compilation") ||
+                genresLower.contains("single") ||
+                genresLower.contains("remix") ||
+                genresLower.contains("mixtape") ||
+                genresLower.contains("collection") ||
+                tracks <= 2
+
+        if (isTier2 && !isEpExplicit) {
+            return 2 // Tier 2: Singles, Mixtapes, Collections, Compilations, Remixes, etc.
+        }
+
+        if (isEpExplicit || tracks in 3..6) {
+            return 1 // Tier 1: EPs
+        }
+
+        return 0 // Tier 0: LPs (Full Studio Albums)
     }
 
     /**
@@ -1615,67 +1715,23 @@ class MediaSearchEngine {
         synopsis: String? = null,
         genres: String? = null
     ): Boolean {
+        if (trackCount > 2) return false // Multi-track releases are albums/EPs
+
         val lowerTitle = title.trim().lowercase()
         val lowerType = primaryType?.trim()?.lowercase() ?: ""
-        val lowerSynopsis = synopsis?.lowercase() ?: ""
-        val lowerGenres = genres?.lowercase() ?: ""
 
-        // 1. MusicBrainz / iTunes / Deezer explicit type check
         if (lowerType == "single" || lowerType == "single track") {
+            return trackCount <= 2
+        }
+
+        if ((lowerTitle.endsWith(" - single") || lowerTitle.endsWith(" (single)")) && trackCount <= 2) {
             return true
         }
 
-        // 2. Title suffix / format indicating a single release
-        if (lowerTitle.endsWith(" - single") ||
-            lowerTitle.endsWith(" (single)") ||
-            lowerTitle.endsWith(" [single]") ||
-            lowerTitle.endsWith(" - single version") ||
-            lowerTitle.endsWith(" - single edit") ||
-            lowerTitle.endsWith(" (single version)") ||
-            lowerTitle.endsWith(" (single edit)") ||
-            lowerTitle.contains(" - single -") ||
-            lowerTitle.contains(" (single track)")
-        ) {
-            return true
-        }
-
-        // 3. Track count heuristic: 1 track is always a single unless it explicitly states EP in the title
-        val isEpMentioned = lowerTitle.contains(" ep") ||
-                lowerTitle.contains("(ep)") ||
-                lowerTitle.contains("[ep]") ||
-                lowerTitle.endsWith(" - ep") ||
-                lowerTitle.contains("extended play") ||
-                lowerType == "ep"
-
-        if (trackCount <= 1 && !isEpMentioned) {
-            return true
-        }
-
-        // 4. Synopsis or genres explicitly marking standalone single
-        if ((lowerSynopsis.contains("single by") || lowerSynopsis.startsWith("single ") || lowerGenres.contains("single"))
-            && !isEpMentioned && lowerType != "album" && lowerType != "ep"
-        ) {
-            return true
-        }
-
-        return false
+        return trackCount <= 1 && !lowerTitle.contains("ep")
     }
 
-    private fun isDeluxeAlbum(title: String): Boolean {
-        val lower = title.trim().lowercase()
-        return lower.contains("deluxe") ||
-               lower.contains("expanded edition") ||
-               lower.contains("bonus track") ||
-               lower.contains("super deluxe") ||
-               lower.contains("collector's edition") ||
-               lower.contains("collectors edition") ||
-               lower.contains("special edition") ||
-               lower.contains("anniversary edition") ||
-               lower.contains("complete edition") ||
-               lower.contains("reissue") ||
-               lower.contains("extended edition") ||
-               lower.contains("edition deluxe")
-    }
+    private fun isDeluxeAlbum(title: String): Boolean = false
 
     private fun fetchItunesAlbumTracks(collectionId: Long): String? {
         if (collectionId <= 0L) return null
@@ -1800,37 +1856,13 @@ class MediaSearchEngine {
         }
         return null
     }
-
-    // MusicBrainz Album and Artist Integration (LP & EP only)
+    // MusicBrainz Album and Artist Integration
     private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         val seenMbids = mutableSetOf<String>()
 
-        // 1. Search release-groups by query for Albums and EPs
-        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery%20AND%20(primarytype:album%20OR%20primarytype:ep)&fmt=json&limit=30"
+        // 1. Direct release-group search
+        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery%20AND%20(primarytype:album%20OR%20primarytype:ep)&fmt=json&limit=20"
         parseMusicBrainzReleaseGroups(rgUrl, seenMbids, results)
-
-        // 2. Search artist first; if matched, fetch artist's full discography of release-groups (albums & EPs)
-        val artistUrl = "https://musicbrainz.org/ws/2/artist/?query=$encodedQuery&fmt=json&limit=3"
-        val artistJson = httpGet(artistUrl)
-        if (artistJson != null) {
-            try {
-                val root = JSONObject(artistJson)
-                val artists = root.optJSONArray("artists")
-                if (artists != null) {
-                    for (i in 0 until artists.length().coerceAtMost(2)) {
-                        val artistObj = artists.getJSONObject(i)
-                        val artistId = artistObj.optString("id")
-                        val artistScore = artistObj.optInt("score", 0)
-                        if (artistId.isNotBlank() && artistScore >= 70) {
-                            val discographyUrl = "https://musicbrainz.org/ws/2/release-group?artist=$artistId&type=album|ep&fmt=json&limit=30"
-                            parseMusicBrainzReleaseGroups(discographyUrl, seenMbids, results)
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                // Ignore parsing errors
-            }
-        }
     }
 
     private fun parseMusicBrainzReleaseGroups(urlStr: String, seenMbids: MutableSet<String>, results: MutableList<SearchResultItem>) {
@@ -1847,16 +1879,6 @@ class MediaSearchEngine {
                 if (title.isBlank()) continue
 
                 val primaryType = rg.optString("primary-type", "Album")
-                // Strictly allow only Album (LP) or EP; exclude singles or secondary non-LP/EP releases
-                if (primaryType.equals("Single", ignoreCase = true)) continue
-                if (primaryType.isNotBlank() && !primaryType.equals("Album", ignoreCase = true) && !primaryType.equals("EP", ignoreCase = true)) {
-                    continue
-                }
-
-                if (isMusicSingle(title = title, primaryType = primaryType, trackCount = 10) || isDeluxeAlbum(title)) {
-                    continue
-                }
-
                 seenMbids.add(mbid)
 
                 val firstReleaseDate = rg.optString("first-release-date", "2020").take(4)
@@ -1871,23 +1893,21 @@ class MediaSearchEngine {
                     }
                 }
 
-                val tags = rg.optJSONArray("tags")
-                val genres = if (tags != null && tags.length() > 0) {
-                    (0 until tags.length().coerceAtMost(3))
-                        .mapNotNull { tags.optJSONObject(it)?.optString("name") }
-                        .filter { it.isNotBlank() }
-                        .joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }
-                } else if (primaryType.equals("EP", ignoreCase = true)) "EP" else "Studio Album"
+                val titleLower = title.lowercase().trim()
+                val isSingle = primaryType.equals("Single", ignoreCase = true) || titleLower.endsWith(" - single") || titleLower.contains("(single)")
+                val isEp = primaryType.equals("EP", ignoreCase = true) || titleLower.contains(" ep") || titleLower.contains("(ep)") || titleLower.contains("[ep]")
+                val releaseTypeBadge = when {
+                    isEp -> "EP"
+                    isSingle -> "Single"
+                    titleLower.contains("mixtape") -> "Mixtape"
+                    titleLower.contains("compilation") || titleLower.contains("collection") || titleLower.contains("greatest hits") -> "Collection"
+                    titleLower.contains("remix") -> "Remix"
+                    else -> "Studio Album (LP)"
+                }
+                val trackCount = if (isSingle) 1 else if (isEp) 5 else 10
 
-                val isEp = primaryType.equals("EP", ignoreCase = true) || title.contains(" EP", ignoreCase = true) || title.contains("(EP)", ignoreCase = true)
-                val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
-
-                // Cover art archive
                 val coverUrl = "https://coverartarchive.org/release-group/$mbid/front-500"
-                val fetchedMbTracks = fetchMusicBrainzReleaseGroupTracks(mbid, title, artistName)
-                val parsedTrackList = com.example.data.AlbumTrack.parseList(fetchedMbTracks)
-                val trackCount = if (parsedTrackList.isNotEmpty()) parsedTrackList.size else (if (isEp) 5 else 10)
-                val tracksJson = fetchedMbTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, title))
+                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, title))
 
                 results.add(
                     SearchResultItem(
@@ -1896,7 +1916,7 @@ class MediaSearchEngine {
                         category = MediaType.MUSIC,
                         releaseYear = if (firstReleaseDate.isNotBlank()) firstReleaseDate else "2020",
                         creator = artistName,
-                        genres = if (genres.isNotBlank()) genres else releaseTypeBadge,
+                        genres = releaseTypeBadge,
                         synopsis = "$releaseTypeBadge by $artistName ($firstReleaseDate).",
                         totalProgress = trackCount,
                         thumbnailUrl = coverUrl,
@@ -1911,16 +1931,16 @@ class MediaSearchEngine {
         }
     }
 
-    // iTunes Music Album Search Integration (LP & EP only)
+    // iTunes Music Album & Artist Integration
     private fun fetchItunesAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         val seenIds = mutableSetOf<String>()
 
-        // 1. Direct album query
-        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=30"
+        // 1. Search by album title or keyword
+        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=25"
         parseItunesAlbums(albumUrl, seenIds, results)
 
-        // 2. Artist search -> lookup discography of albums
-        val artistSearchUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=musicArtist&limit=2"
+        // 2. Search by artist name to fetch full artist discography
+        val artistSearchUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=musicArtist&limit=3"
         val artistJson = httpGet(artistSearchUrl)
         if (artistJson != null) {
             try {
@@ -1931,7 +1951,7 @@ class MediaSearchEngine {
                         val artistObj = artistResults.getJSONObject(i)
                         val artistId = artistObj.optLong("artistId", 0L)
                         if (artistId > 0) {
-                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=30"
+                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=25"
                             parseItunesAlbums(lookupUrl, seenIds, results)
                         }
                     }
@@ -1953,17 +1973,10 @@ class MediaSearchEngine {
                 if (wrapperType.isNotEmpty() && wrapperType != "collection") continue
 
                 val collectionType = item.optString("collectionType", "")
-                if (collectionType.equals("Single", ignoreCase = true)) continue
-
                 val albumName = item.optString("collectionName", item.optString("trackName", ""))
                 if (albumName.isBlank()) continue
 
                 val trackCount = item.optInt("trackCount", 10)
-
-                // Exclude singles and deluxe albums, require standard LP or EP
-                if (isMusicSingle(title = albumName, primaryType = collectionType, trackCount = trackCount) || isDeluxeAlbum(albumName)) {
-                    continue
-                }
 
                 val collectionId = item.optLong("collectionId", 0L)
                 val collectionIdStr = if (collectionId > 0) "$collectionId" else UUID.randomUUID().toString()
@@ -1976,15 +1989,22 @@ class MediaSearchEngine {
                 val releaseDate = item.optString("releaseDate", "2023").take(4)
                 val copyright = item.optString("copyright", "")
 
-                val isEp = collectionType.equals("EP", ignoreCase = true) ||
-                        albumName.contains(" - EP", ignoreCase = true) ||
-                        albumName.contains("(EP)", ignoreCase = true) ||
-                        albumName.contains("[EP]", ignoreCase = true) ||
-                        trackCount in 2..6
+                val titleLower = albumName.lowercase().trim()
+                val isSingle = collectionType.equals("Single", ignoreCase = true) || titleLower.endsWith(" - single") || titleLower.contains("(single)") || trackCount <= 2
+                val isEp = collectionType.equals("EP", ignoreCase = true) || titleLower.contains(" - ep") || titleLower.contains("(ep)") || titleLower.contains("[ep]") || (trackCount in 3..6 && !isSingle)
+                val isMixtape = titleLower.contains("mixtape")
+                val isCollection = titleLower.contains("collection") || titleLower.contains("compilation") || titleLower.contains("greatest hits") || titleLower.contains("best of")
+                val isRemix = titleLower.contains("remix")
 
-                val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
-                val fetchedTracks = fetchItunesAlbumTracks(collectionId)
-                val tracksJson = fetchedTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, albumName))
+                val releaseTypeBadge = when {
+                    isEp -> "EP"
+                    isSingle -> "Single"
+                    isMixtape -> "Mixtape"
+                    isCollection -> "Collection"
+                    isRemix -> "Remix"
+                    else -> "Studio Album (LP)"
+                }
+                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, albumName))
 
                 results.add(
                     SearchResultItem(
@@ -1993,7 +2013,7 @@ class MediaSearchEngine {
                         category = MediaType.MUSIC,
                         releaseYear = if (releaseDate.isNotBlank()) releaseDate else "2023",
                         creator = artistName,
-                        genres = genre,
+                        genres = "$genre, $releaseTypeBadge",
                         synopsis = if (copyright.isNotBlank()) "$albumName ($releaseTypeBadge) by $artistName. $copyright" else "$releaseTypeBadge by $artistName ($releaseDate) containing $trackCount tracks.",
                         totalProgress = if (trackCount > 0) trackCount else if (isEp) 5 else 10,
                         thumbnailUrl = artwork.ifBlank { null },
@@ -2008,73 +2028,99 @@ class MediaSearchEngine {
         }
     }
 
-    // Deezer Music Album Search Integration (LP & EP only)
+    // Deezer Music Album Search Integration
     private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>) {
         val seenIds = mutableSetOf<String>()
 
-        val albumUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=30"
+        // 1. Direct album search
+        val albumUrl = "https://api.deezer.com/search/album?q=$encodedQuery&limit=25"
         val jsonStr = httpGet(albumUrl)
         if (jsonStr != null) {
+            parseDeezerAlbumJson(jsonStr, seenIds, results)
+        }
+
+        // 2. Artist search -> lookup artist albums
+        val artistUrl = "https://api.deezer.com/search/artist?q=$encodedQuery&limit=2"
+        val artistJsonStr = httpGet(artistUrl)
+        if (artistJsonStr != null) {
             try {
-                val root = JSONObject(jsonStr)
+                val root = JSONObject(artistJsonStr)
                 val data = root.optJSONArray("data")
                 if (data != null) {
                     for (i in 0 until data.length()) {
-                        val albumObj = data.getJSONObject(i)
-                        val recordType = albumObj.optString("record_type", "").lowercase()
-                        if (recordType == "single") continue
-                        if (recordType.isNotBlank() && recordType != "album" && recordType != "ep" && recordType != "compile") continue
-
-                        val idStr = albumObj.optString("id", "")
-                        if (idStr.isBlank() || seenIds.contains(idStr)) continue
-
-                        val title = albumObj.optString("title", "")
-                        if (title.isBlank()) continue
-
-                        val nbTracks = albumObj.optInt("nb_tracks", 10)
-
-                        // Exclude singles and deluxe albums
-                        if (isMusicSingle(title = title, primaryType = recordType, trackCount = nbTracks) || isDeluxeAlbum(title)) {
-                            continue
+                        val artistObj = data.getJSONObject(i)
+                        val artistId = artistObj.optString("id", "")
+                        if (artistId.isNotBlank()) {
+                            val discographyUrl = "https://api.deezer.com/artist/$artistId/albums?limit=25"
+                            val discJson = httpGet(discographyUrl)
+                            if (discJson != null) {
+                                parseDeezerAlbumJson(discJson, seenIds, results)
+                            }
                         }
-
-                        seenIds.add(idStr)
-
-                        val artistObj = albumObj.optJSONObject("artist")
-                        val artistName = artistObj?.optString("name", "Artist") ?: "Artist"
-                        val coverUrl = albumObj.optString("cover_big", albumObj.optString("cover_medium", ""))
-
-                        val isEp = recordType == "ep" ||
-                                title.contains(" - EP", ignoreCase = true) ||
-                                title.contains("(EP)", ignoreCase = true) ||
-                                title.contains("[EP]", ignoreCase = true) ||
-                                nbTracks in 2..6
-
-                        val releaseTypeBadge = if (isEp) "EP" else "Studio Album (LP)"
-                        val fetchedTracks = fetchDeezerAlbumTracks(idStr)
-                        val tracksJson = fetchedTracks ?: com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(nbTracks, title))
-
-                        results.add(
-                            SearchResultItem(
-                                id = "deezer-album-$idStr",
-                                title = title,
-                                category = MediaType.MUSIC,
-                                releaseYear = "2022",
-                                creator = artistName,
-                                genres = "Music, $releaseTypeBadge",
-                                synopsis = "$releaseTypeBadge by $artistName.",
-                                totalProgress = if (nbTracks > 0) nbTracks else if (isEp) 5 else 10,
-                                thumbnailUrl = coverUrl.ifBlank { null },
-                                backdropUrl = coverUrl.ifBlank { null },
-                                defaultRating = 4.8f,
-                                tracksData = tracksJson
-                            )
-                        )
                     }
                 }
             } catch (e: Exception) {
                 // Ignore
             }
+        }
+    }
+
+    private fun parseDeezerAlbumJson(jsonStr: String, seenIds: MutableSet<String>, results: MutableList<SearchResultItem>) {
+        try {
+            val root = JSONObject(jsonStr)
+            val data = root.optJSONArray("data") ?: return
+            for (i in 0 until data.length()) {
+                val albumObj = data.getJSONObject(i)
+                val recordType = albumObj.optString("record_type", "").lowercase()
+                val idStr = albumObj.optString("id", "")
+                if (idStr.isBlank() || seenIds.contains(idStr)) continue
+
+                val title = albumObj.optString("title", "")
+                if (title.isBlank()) continue
+
+                val nbTracks = albumObj.optInt("nb_tracks", 10)
+                seenIds.add(idStr)
+
+                val artistObj = albumObj.optJSONObject("artist")
+                val artistName = artistObj?.optString("name", "Artist") ?: "Artist"
+                val coverUrl = albumObj.optString("cover_big", albumObj.optString("cover_medium", ""))
+
+                val titleLower = title.lowercase().trim()
+                val isSingle = recordType == "single" || titleLower.endsWith(" - single") || titleLower.contains("(single)") || nbTracks <= 2
+                val isEp = recordType == "ep" || titleLower.contains(" - ep") || titleLower.contains("(ep)") || titleLower.contains("[ep]") || (nbTracks in 3..6 && !isSingle)
+                val isMixtape = titleLower.contains("mixtape")
+                val isCollection = recordType == "compile" || titleLower.contains("collection") || titleLower.contains("compilation") || titleLower.contains("greatest hits") || titleLower.contains("best of")
+                val isRemix = titleLower.contains("remix")
+
+                val releaseTypeBadge = when {
+                    isEp -> "EP"
+                    isSingle -> "Single"
+                    isMixtape -> "Mixtape"
+                    isCollection -> "Collection"
+                    isRemix -> "Remix"
+                    else -> "Studio Album (LP)"
+                }
+                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(nbTracks, title))
+
+                results.add(
+                    SearchResultItem(
+                        id = "deezer-album-$idStr",
+                        title = title,
+                        category = MediaType.MUSIC,
+                        releaseYear = "2022",
+                        creator = artistName,
+                        genres = "Music, $releaseTypeBadge",
+                        synopsis = "$releaseTypeBadge by $artistName.",
+                        totalProgress = if (nbTracks > 0) nbTracks else if (isEp) 5 else 10,
+                        thumbnailUrl = coverUrl.ifBlank { null },
+                        backdropUrl = coverUrl.ifBlank { null },
+                        defaultRating = 4.8f,
+                        tracksData = tracksJson
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            // Ignore
         }
     }
 
