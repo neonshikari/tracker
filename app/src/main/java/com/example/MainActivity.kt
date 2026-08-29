@@ -54,7 +54,7 @@ fun MediaTrackerApp() {
       HomeScreen(
         viewModel = viewModel,
         onNavigateToSearch = { navController.navigate("search") },
-        onNavigateToDetail = { mediaId -> navController.navigate("detail/$mediaId") },
+        onNavigateToDetail = { mediaId -> navController.navigate("detail/$mediaId?fromSearch=false") },
         onNavigateToStats = { navController.navigate("stats") },
         onOpenAddCustomDialog = { showAddCustomDialog = true }
       )
@@ -64,17 +64,23 @@ fun MediaTrackerApp() {
       SearchScreen(
         viewModel = viewModel,
         onNavigateBack = { navController.popBackStack() },
+        onNavigateToDetail = { mediaId -> navController.navigate("detail/$mediaId?fromSearch=true") },
         onOpenAddCustomDialog = { showAddCustomDialog = true }
       )
     }
 
     composable(
-      route = "detail/{mediaId}",
-      arguments = listOf(navArgument("mediaId") { type = NavType.StringType })
+      route = "detail/{mediaId}?fromSearch={fromSearch}",
+      arguments = listOf(
+          navArgument("mediaId") { type = NavType.StringType },
+          navArgument("fromSearch") { type = NavType.BoolType; defaultValue = false }
+      )
     ) { backStackEntry ->
       val mediaId = backStackEntry.arguments?.getString("mediaId") ?: ""
+      val fromSearch = backStackEntry.arguments?.getBoolean("fromSearch") ?: false
       DetailScreen(
         mediaId = mediaId,
+        fromSearch = fromSearch,
         viewModel = viewModel,
         onNavigateBack = { navController.popBackStack() }
       )

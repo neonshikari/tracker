@@ -1,23 +1,30 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
@@ -25,42 +32,84 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.AlbumTrack
+import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.MediaType
 import com.example.data.TvSeason
 import com.example.ui.components.RatingStars
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     mediaId: String,
+    fromSearch: Boolean = false,
     viewModel: MediaViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val mediaState by viewModel.getMediaByIdFlow(mediaId).collectAsState(initial = null)
+    val allMedia by viewModel.allMedia.collectAsState()
+    val filteredMedia by viewModel.filteredMedia.collectAsState()
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val searchResults by viewModel.searchResults.collectAsState()
 
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    var notesText by remember { mutableStateOf("") }
-    var statusDropdownExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(mediaState?.notes) {
-        notesText = mediaState?.notes ?: ""
+    // Map search results to MediaItems, preserving any already in library
+    val searchResultsMediaList = remember(searchResults, allMedia) {
+        searchResults.map { searchItem ->
+            allMedia.find { it.id == searchItem.id } ?: MediaItem(
+                id = searchItem.id,
+                title = searchItem.title,
+                originalTitle = searchItem.originalTitle,
+                category = searchItem.category,
+                status = MediaStatus.UNTRACKED,
+                totalProgress = searchItem.totalProgress,
+                thumbnailUrl = searchItem.thumbnailUrl,
+                backdropUrl = searchItem.backdropUrl,
+                releaseYear = searchItem.releaseYear,
+                creator = searchItem.creator,
+                genres = searchItem.genres,
+                synopsis = searchItem.synopsis,
+                seasonsData = searchItem.seasonsData,
+                tracksData = searchItem.tracksData
+            )
+        }
     }
 
-    if (mediaState == null) {
+    val isSearchResultDeck = remember(fromSearch, searchResultsMediaList, mediaId) {
+        fromSearch && searchResultsMediaList.any { it.id == mediaId }
+    }
+
+    // Determine active category media list to swipe across
+    val categoryMediaList = remember(isSearchResultDeck, searchResultsMediaList, filteredMedia, allMedia, mediaId) {
+        if (isSearchResultDeck) {
+            searchResultsMediaList
+        } else if (filteredMedia.any { it.id == mediaId }) {
+            filteredMedia
+        } else if (allMedia.any { it.id == mediaId }) {
+            allMedia
+        } else {
+            emptyList()
+        }
+    }
+
+    if (categoryMediaList.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,65 +121,72 @@ fun DetailScreen(
         return
     }
 
-    val media = mediaState!!
+    val initialIndex = remember(categoryMediaList, mediaId) {
+        categoryMediaList.indexOfFirst { it.id == mediaId }.coerceAtLeast(0)
+    }
+
+    val pagerState = rememberPagerState(
+        initialPage = initialIndex,
+        pageCount = { categoryMediaList.size }
+    )
+
+    val currentMedia = categoryMediaList.getOrNull(pagerState.currentPage) ?: categoryMediaList[0]
+
+    val coroutineScope = rememberCoroutineScope()
+    var showVaultInfoSheet by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var notesText by remember { mutableStateOf("") }
+    var statusDropdownExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentMedia.notes) {
+        notesText = currentMedia.notes ?: ""
+    }
 
     Scaffold(
-        containerColor = DarkBackground
+        containerColor = Color(0xFF07080D)
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
+        Box(
+            modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
         ) {
-            // Hero Backdrop Banner
+            // Cyberpunk Radial Background Ambient Glow (Brighter)
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .background(DarkSurfaceVariant)
-            ) {
-                if (!media.backdropUrl.isNull_or_empty() || !media.thumbnailUrl.isNull_or_empty()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(media.backdropUrl ?: media.thumbnailUrl)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = media.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                // Top Gradient overlay
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.7f),
-                                    Color.Transparent,
-                                    DarkBackground
-                                )
-                            )
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                currentMedia.status.color.copy(alpha = 0.45f),
+                                currentMedia.category.color.copy(alpha = 0.25f),
+                                Color(0xFF07080D)
+                            ),
+                            radius = 1400f
                         )
-                )
+                    )
+            )
 
-                // Top Bar Action Row
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // HUD Top Header Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onNavigateBack,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.5f))
+                            .background(DarkSurfaceVariant)
+                            .border(1.dp, DarkCardBorder, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -139,154 +195,443 @@ fun DetailScreen(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Active Deck Position Indicator
+                    val searchQuery by viewModel.searchQuery.collectAsState()
+                    val deckLabel = remember(selectedCategory, searchQuery, isSearchResultDeck) {
+                        if (isSearchResultDeck || searchQuery.isNotBlank()) "SEARCH RESULTS"
+                        else selectedCategory?.displayName?.uppercase() ?: "COLLECTION"
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = DarkSurface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, currentMedia.category.color.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = "$deckLabel • ${pagerState.currentPage + 1}/${categoryMediaList.size}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = currentMedia.category.color,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         IconButton(
-                            onClick = { viewModel.toggleFavorite(media.id) },
+                            onClick = { viewModel.toggleFavorite(currentMedia.id) },
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(DarkSurfaceVariant)
+                                .border(1.dp, DarkCardBorder, CircleShape)
                         ) {
                             Icon(
-                                imageVector = if (media.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                                imageVector = if (currentMedia.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                                 contentDescription = "Favorite",
-                                tint = if (media.isFavorite) Color(0xFFEF4444) else Color.White
+                                tint = if (currentMedia.isFavorite) Color(0xFFEF4444) else OnDarkTextMuted
                             )
                         }
 
                         IconButton(
                             onClick = { showDeleteConfirm = true },
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(DarkSurfaceVariant)
+                                .border(1.dp, DarkCardBorder, CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Delete",
-                                tint = StatusDropped
+                                tint = OnDarkTextMuted
                             )
                         }
                     }
                 }
-            }
 
-            // Main Details Content
+                // 3D Swappable Pager across Category Items
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) { page ->
+                    val pageMedia = categoryMediaList[page]
+                    val pageOffset = (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
+                    val rotationY = pageOffset * -22f
+                    val scale = 1f - (abs(pageOffset) * 0.08f)
+                    val alpha = 1f - (abs(pageOffset) * 0.4f)
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                this.rotationY = rotationY
+                                this.scaleX = scale
+                                this.scaleY = scale
+                                this.alpha = alpha.coerceIn(0f, 1f)
+                                this.cameraDistance = 14f * density
+                            }
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // SLEEK MINIMALIST SWAPPABLE CARD (LIGHT EDGES, FULL UNBROKEN POSTER)
+                        Card(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(24.dp))
+                                .border(
+                                    width = 1.5.dp,
+                                    color = pageMedia.status.color.copy(alpha = 0.9f),
+                                    shape = RoundedCornerShape(24.dp)
+                                )
+                                .shadow(14.dp, RoundedCornerShape(24.dp), spotColor = pageMedia.status.color),
+                            colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                // 1. WHOLE UNBROKEN POSTER ARTWORK (NO BADGES OVERLAPPING THE POSTER)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .border(
+                                            width = 1.dp,
+                                            color = DarkCardBorder,
+                                            shape = RoundedCornerShape(18.dp)
+                                        )
+                                        .background(DarkSurfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (!pageMedia.thumbnailUrl.isNull_or_empty() || !pageMedia.backdropUrl.isNull_or_empty()) {
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(LocalContext.current)
+                                                .data(pageMedia.thumbnailUrl ?: pageMedia.backdropUrl)
+                                                .crossfade(true)
+                                                .build(),
+                                            contentDescription = pageMedia.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = pageMedia.category.getIcon(),
+                                                contentDescription = null,
+                                                tint = pageMedia.category.color,
+                                                modifier = Modifier.size(72.dp)
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Text(
+                                                text = pageMedia.category.displayName,
+                                                color = OnDarkTextMuted,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // 2. HUD INFO ROW (REPLACED OUTSIDE POSTER FOR OPTIMAL UX & CLEAR VISIBILITY)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Category Tag
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = pageMedia.category.color.copy(alpha = 0.2f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.category.color)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = pageMedia.category.getIcon(),
+                                                contentDescription = null,
+                                                tint = pageMedia.category.color,
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                            Text(
+                                                text = pageMedia.category.displayName.uppercase(),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = pageMedia.category.color,
+                                                letterSpacing = 1.sp
+                                            )
+                                        }
+                                    }
+
+                                    // Status Tag
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = pageMedia.status.color.copy(alpha = 0.2f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.status.color)
+                                    ) {
+                                        Text(
+                                            text = pageMedia.status.displayName.uppercase(),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = pageMedia.status.color,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                // 3. TITLE & CREATOR
+                                Text(
+                                    text = pageMedia.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                if (!pageMedia.creator.isNull_or_empty() || !pageMedia.releaseYear.isNull_or_empty()) {
+                                    Text(
+                                        text = listOfNotNull(pageMedia.creator, pageMedia.releaseYear).joinToString(" • "),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = OnDarkTextSecondary,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                val isPageMediaInLibrary = remember(allMedia, pageMedia.id) {
+                                    allMedia.any { it.id == pageMedia.id }
+                                }
+
+                                if (!isPageMediaInLibrary) {
+                                    Button(
+                                        onClick = { viewModel.addMedia(pageMedia.copy(status = MediaStatus.PLAN_TO_WATCH)) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(42.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "ADD TO LIBRARY",
+                                            color = Color.Black,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+
+                                // 4. SUBTLE ACTION BUTTON TO REVEAL FULL MAIN INFO & TRACKING
+                                TextButton(
+                                    onClick = { showVaultInfoSheet = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(42.dp)
+                                        .background(DarkSurfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                                        .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp))
+                                ) {
+                                    Text(
+                                        text = "View details & tracker",
+                                        color = OnDarkTextSecondary,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Swappable Swipe Helper Control Bar (Prev / Next Buttons)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = {
+                            if (pagerState.currentPage > 0) {
+                                coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                            }
+                        },
+                        enabled = pagerState.currentPage > 0
+                    ) {
+                        Text(
+                            text = "◀ PREVIOUS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (pagerState.currentPage > 0) CyanPrimary else OnDarkTextMuted.copy(alpha = 0.3f)
+                        )
+                    }
+
+                    Text(
+                        text = "SWIPE OR USE BUTTONS TO SWAP",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OnDarkTextMuted,
+                        letterSpacing = 1.sp
+                    )
+
+                    TextButton(
+                        onClick = {
+                            if (pagerState.currentPage < categoryMediaList.size - 1) {
+                                coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            }
+                        },
+                        enabled = pagerState.currentPage < categoryMediaList.size - 1
+                    ) {
+                        Text(
+                            text = "NEXT ▶",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (pagerState.currentPage < categoryMediaList.size - 1) CyanPrimary else OnDarkTextMuted.copy(alpha = 0.3f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // MODAL BOTTOM SHEET: MAIN INFO & DETAILED TRACKER CONTROLS
+    if (showVaultInfoSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showVaultInfoSheet = false },
+            containerColor = DarkSurface,
+            scrimColor = Color.Black.copy(alpha = 0.75f),
+            dragHandle = { BottomSheetDefaults.DragHandle(color = currentMedia.category.color) }
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-30).dp)
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
-                // Header Poster + Title
+                // Header with Compact Poster & Status Dropdown
                 Row(
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Poster Thumbnail
                     Surface(
                         modifier = Modifier
-                            .width(96.dp)
-                            .height(138.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(2.dp, DarkCardBorder, RoundedCornerShape(12.dp)),
+                            .size(54.dp, 76.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.dp, currentMedia.category.color, RoundedCornerShape(10.dp)),
                         color = DarkSurfaceVariant
                     ) {
-                        if (!media.thumbnailUrl.isNull_or_empty()) {
+                        if (!currentMedia.thumbnailUrl.isNull_or_empty()) {
                             AsyncImage(
                                 model = ImageRequest.Builder(LocalContext.current)
-                                    .data(media.thumbnailUrl)
+                                    .data(currentMedia.thumbnailUrl)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = media.title,
+                                contentDescription = currentMedia.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                Icon(imageVector = media.category.getIcon(), contentDescription = null, tint = media.category.color)
+                                Icon(imageVector = currentMedia.category.getIcon(), contentDescription = null, tint = currentMedia.category.color)
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = media.category.color
+                            shape = RoundedCornerShape(6.dp),
+                            color = currentMedia.category.color
                         ) {
                             Text(
-                                text = media.category.displayName,
-                                fontSize = 11.sp,
+                                text = currentMedia.category.displayName.uppercase(),
+                                fontSize = 9.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.Black,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = media.title,
-                            style = MaterialTheme.typography.titleLarge,
+                            text = currentMedia.title,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = OnDarkTextPrimary
+                            color = OnDarkTextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
-                        if (!media.creator.isNull_or_empty()) {
+                        if (!currentMedia.creator.isNull_or_empty()) {
                             Text(
-                                text = media.creator!!,
-                                fontSize = 13.sp,
-                                color = OnDarkTextMuted
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(top = 3.dp)
-                        ) {
-                            if (!media.releaseYear.isNull_or_empty()) {
-                                Text(
-                                    text = "Released: ${media.releaseYear}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = OnDarkTextSecondary
-                                )
-                            }
-                            val addedStr = remember(media.addedDate) {
-                                val sdf = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault())
-                                sdf.format(java.util.Date(media.addedDate))
-                            }
-                            Text(
-                                text = "• Added to tracker: $addedStr",
-                                fontSize = 12.sp,
+                                text = currentMedia.creator!!,
+                                fontSize = 11.sp,
                                 color = OnDarkTextMuted
                             )
                         }
                     }
+
+                    IconButton(
+                        onClick = { showVaultInfoSheet = false },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(DarkSurfaceVariant)
+                    ) {
+                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = OnDarkTextPrimary)
+                    }
                 }
 
-                if (media.category.hasProgressTracking) {
-                    Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    // Interactive Progress Tracking Card
+                // Progress Tracking Card
+                if (currentMedia.category.hasProgressTracking) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                        colors = CardDefaults.cardColors(containerColor = DarkBackground)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = "Track Progress",
-                                fontSize = 14.sp,
+                                text = "TRACK PROGRESS",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = OnDarkTextPrimary
+                                color = OnDarkTextMuted,
+                                letterSpacing = 1.5.sp
                             )
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -294,24 +639,23 @@ fun DetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (media.totalProgress > 0)
-                                        "${media.progress} of ${media.totalProgress} ${media.category.unitLabel}"
+                                    text = if (currentMedia.totalProgress > 0)
+                                        "${currentMedia.progress} / ${currentMedia.totalProgress} ${currentMedia.category.unitLabel}"
                                     else
-                                        "${media.progress} ${media.category.unitLabel}",
-                                    fontSize = 18.sp,
+                                        "${currentMedia.progress} ${currentMedia.category.unitLabel}",
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = media.category.color
+                                    color = currentMedia.category.color
                                 )
 
-                                // -1 and +1 stepper buttons
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     IconButton(
-                                        onClick = { viewModel.decrementProgress(media.id) },
+                                        onClick = { viewModel.decrementProgress(currentMedia.id) },
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(34.dp)
                                             .clip(CircleShape)
                                             .background(DarkSurfaceVariant)
                                     ) {
@@ -319,99 +663,97 @@ fun DetailScreen(
                                     }
 
                                     IconButton(
-                                        onClick = { viewModel.incrementProgress(media.id) },
+                                        onClick = { viewModel.incrementProgress(currentMedia.id) },
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(34.dp)
                                             .clip(CircleShape)
-                                            .background(media.category.color)
+                                            .background(currentMedia.category.color)
                                     ) {
                                         Icon(imageVector = Icons.Default.Add, contentDescription = "Increment", tint = Color.Black)
                                     }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Interactive Progress Slider
-                            if (media.totalProgress > 0) {
+                            if (currentMedia.totalProgress > 0) {
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Slider(
-                                    value = media.progress.toFloat(),
-                                    onValueChange = { viewModel.updateProgressDirect(media.id, it.toInt()) },
-                                    valueRange = 0f..media.totalProgress.toFloat(),
-                                    steps = if (media.totalProgress in 2..50) media.totalProgress - 1 else 0,
+                                    value = currentMedia.progress.toFloat(),
+                                    onValueChange = { viewModel.updateProgressDirect(currentMedia.id, it.toInt()) },
+                                    valueRange = 0f..currentMedia.totalProgress.toFloat(),
+                                    steps = if (currentMedia.totalProgress in 2..50) currentMedia.totalProgress - 1 else 0,
                                     colors = SliderDefaults.colors(
-                                        thumbColor = media.category.color,
-                                        activeTrackColor = media.category.color,
+                                        thumbColor = currentMedia.category.color,
+                                        activeTrackColor = currentMedia.category.color,
                                         inactiveTrackColor = DarkSurfaceVariant
                                     )
                                 )
                             }
                         }
                     }
+                }
 
-                    // TV SHOW / ANIME SEASONS BREAKDOWN SECTION
-                    val seasons = media.getSeasons()
-                    if (seasons.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        SeasonEpisodeTrackerCard(
-                            media = media,
-                            seasons = seasons,
-                            onEpisodeClick = { seasonNum, epInSeason ->
-                                viewModel.updateSeasonEpisode(media.id, seasonNum, epInSeason)
-                            },
-                            onCompleteSeason = { seasonNum ->
-                                viewModel.completeSeason(media.id, seasonNum)
-                            },
-                            onResetSeason = { seasonNum ->
-                                viewModel.resetSeason(media.id, seasonNum)
+                // TV / Anime Seasons Section
+                val seasons = currentMedia.getSeasons()
+                if (seasons.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SeasonEpisodeTrackerCard(
+                        media = currentMedia,
+                        seasons = seasons,
+                        onEpisodeClick = { seasonNum, epInSeason ->
+                            viewModel.updateSeasonEpisode(currentMedia.id, seasonNum, epInSeason)
+                        },
+                        onCompleteSeason = { seasonNum ->
+                            viewModel.completeSeason(currentMedia.id, seasonNum)
+                        },
+                        onResetSeason = { seasonNum ->
+                            viewModel.resetSeason(currentMedia.id, seasonNum)
+                        }
+                    )
+                }
+
+                // Music Album Playlist Section
+                if (currentMedia.category == MediaType.MUSIC) {
+                    val tracks = currentMedia.getTracks()
+                    if (tracks.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        MusicAlbumPlaylistCard(
+                            media = currentMedia,
+                            tracks = tracks,
+                            onToggleTrackFavorite = { trackNumber ->
+                                viewModel.toggleTrackFavorite(currentMedia.id, trackNumber)
                             }
                         )
                     }
-
-                    // MUSIC ALBUM PLAYLIST TRACKS SECTION
-                    if (media.category == MediaType.MUSIC) {
-                        val tracks = media.getTracks()
-                        if (tracks.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            MusicAlbumPlaylistCard(
-                                media = media,
-                                tracks = tracks,
-                                onToggleTrackFavorite = { trackNumber ->
-                                    viewModel.toggleTrackFavorite(media.id, trackNumber)
-                                }
-                            )
-                        }
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Status & Rating Card
+                // Status & Star Rating Card
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = DarkBackground)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "Status", fontSize = 13.sp, color = OnDarkTextMuted)
+                            Text(text = "STATUS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnDarkTextMuted)
 
                             Box {
                                 Button(
                                     onClick = { statusDropdownExpanded = true },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = media.status.color.copy(alpha = 0.2f))
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = currentMedia.status.color.copy(alpha = 0.2f))
                                 ) {
                                     Text(
-                                        text = media.status.displayName,
-                                        color = media.status.color,
+                                        text = currentMedia.status.displayName,
+                                        color = currentMedia.status.color,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp
+                                        fontSize = 12.sp
                                     )
                                 }
 
@@ -424,7 +766,7 @@ fun DetailScreen(
                                         DropdownMenuItem(
                                             text = { Text(status.displayName, color = status.color) },
                                             onClick = {
-                                                viewModel.updateStatus(media.id, status)
+                                                viewModel.updateStatus(currentMedia.id, status)
                                                 statusDropdownExpanded = false
                                             }
                                         )
@@ -433,224 +775,135 @@ fun DetailScreen(
                             }
                         }
 
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = DarkCardBorder
-                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = DarkCardBorder)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text(
-                                    text = if (media.rating > 0f) "Your Rating (${String.format(java.util.Locale.US, "%.1f", media.rating)})" else "Your Rating (Unrated)",
-                                    fontSize = 13.sp,
-                                    color = if (media.rating > 0f) AmberTertiary else OnDarkTextMuted,
-                                    fontWeight = if (media.rating > 0f) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                                if (media.rating > 0f) {
-                                    Text(
-                                        text = "Tap star to change",
-                                        fontSize = 10.sp,
-                                        color = OnDarkTextMuted
-                                    )
-                                } else {
-                                    Text(
-                                        text = "Tap star to rate",
-                                        fontSize = 10.sp,
-                                        color = OnDarkTextMuted
-                                    )
-                                }
-                            }
+                            Text(text = "YOUR RATING", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnDarkTextMuted)
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                RatingStars(
-                                    rating = media.rating,
-                                    starSize = 22.dp,
-                                    isEditable = true,
-                                    onRatingChanged = { newRating ->
-                                        viewModel.updateRating(media.id, newRating)
-                                    }
-                                )
-
-                                if (media.rating > 0f) {
-                                    IconButton(
-                                        onClick = { viewModel.updateRating(media.id, 0.0f) },
-                                        modifier = Modifier.size(24.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Clear Rating",
-                                            tint = OnDarkTextMuted,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
+                            RatingStars(
+                                rating = currentMedia.rating,
+                                onRatingChanged = { newRating -> viewModel.updateRating(currentMedia.id, newRating) }
+                            )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Times Watched / Consumed Tracking Card
+                // Times Watched / Listened Stepper Card
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = DarkBackground)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "Times ${media.category.getTimesConsumedVerb().replaceFirstChar { it.uppercase() }}",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = OnDarkTextPrimary
-                                )
-                                Text(
-                                    text = "Track total watches & rewatches",
-                                    fontSize = 11.sp,
-                                    color = OnDarkTextMuted
-                                )
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = { viewModel.decrementTimesWatched(media.id) },
-                                    enabled = media.timesWatched > 0,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(if (media.timesWatched > 0) DarkSurfaceVariant else DarkSurfaceVariant.copy(alpha = 0.4f))
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Remove,
-                                        contentDescription = "Decrement Times Watched",
-                                        tint = if (media.timesWatched > 0) OnDarkTextPrimary else OnDarkTextMuted
-                                    )
-                                }
-
-                                Text(
-                                    text = "${media.timesWatched}x",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (media.timesWatched > 0) media.category.color else OnDarkTextMuted,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-
-                                IconButton(
-                                    onClick = { viewModel.incrementTimesWatched(media.id) },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(media.category.color)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Increment Times Watched",
-                                        tint = Color.Black
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (!media.synopsis.isNull_or_empty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Card(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column {
                             Text(
-                                text = "Synopsis",
-                                fontSize = 14.sp,
+                                text = "TIMES ${currentMedia.category.getTimesConsumedVerb().uppercase()}",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = OnDarkTextPrimary
+                                color = OnDarkTextMuted
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = media.synopsis!!,
-                                fontSize = 13.sp,
-                                color = OnDarkTextSecondary,
-                                lineHeight = 18.sp
+                                text = "${currentMedia.timesWatched} Completed Cycles",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = CyanPrimary
                             )
+                        }
+
+                        Button(
+                            onClick = { viewModel.incrementTimesWatched(currentMedia.id) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceVariant)
+                        ) {
+                            Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = "+1 CYCLE", color = CyanPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                // Personal Notes Section
-                Spacer(modifier = Modifier.height(16.dp))
+                // Notes Card
+                Spacer(modifier = Modifier.height(12.dp))
+
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = DarkBackground)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "Personal Notes & Reviews",
-                            fontSize = 14.sp,
+                            text = "PERSONAL VAULT NOTES",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = OnDarkTextPrimary
+                            color = OnDarkTextMuted
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
                         OutlinedTextField(
                             value = notesText,
-                            onValueChange = {
-                                notesText = it
-                                viewModel.updateNotes(media.id, it)
-                            },
-                            placeholder = { Text("Write your thoughts, favorite quotes, or review...", fontSize = 13.sp, color = OnDarkTextMuted) },
-                            maxLines = 4,
-                            modifier = Modifier.fillMaxWidth(),
+                            onValueChange = { notesText = it },
+                            placeholder = { Text("Write personal thoughts, review notes, favorite quotes...", color = OnDarkTextMuted, fontSize = 12.sp) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(90.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = CyanPrimary,
+                                focusedBorderColor = PurplePrimary,
                                 unfocusedBorderColor = DarkCardBorder,
+                                focusedContainerColor = DarkSurface,
+                                unfocusedContainerColor = DarkSurface,
                                 focusedTextColor = OnDarkTextPrimary,
                                 unfocusedTextColor = OnDarkTextPrimary
                             )
                         )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Button(
+                            onClick = { viewModel.updateNotes(currentMedia.id, notesText) },
+                            modifier = Modifier.align(Alignment.End),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceVariant)
+                        ) {
+                            Text(text = "SAVE NOTES", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                        }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 
+    // Delete Confirmation Dialog
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Remove from Library?", color = OnDarkTextPrimary) },
-            text = { Text("Are you sure you want to remove '${media.title}' from your tracker?", color = OnDarkTextSecondary) },
+            title = { Text("Delete Item", color = OnDarkTextPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete '${currentMedia.title}' from your library?", color = OnDarkTextSecondary) },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
-                        viewModel.deleteMedia(media.id)
                         showDeleteConfirm = false
+                        viewModel.deleteMedia(currentMedia.id)
                         onNavigateBack()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDropped)
+                    }
                 ) {
-                    Text("Delete", color = Color.White)
+                    Text("Delete", color = StatusDropped, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -666,7 +919,7 @@ fun DetailScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeasonEpisodeTrackerCard(
-    media: com.example.data.MediaItem,
+    media: MediaItem,
     seasons: List<TvSeason>,
     onEpisodeClick: (seasonNumber: Int, episodeInSeason: Int) -> Unit,
     onCompleteSeason: (seasonNumber: Int) -> Unit,
@@ -913,7 +1166,7 @@ fun SeasonEpisodeTrackerCard(
 
 @Composable
 fun MusicAlbumPlaylistCard(
-    media: com.example.data.MediaItem,
+    media: MediaItem,
     tracks: List<AlbumTrack>,
     onToggleTrackFavorite: (trackNumber: Int) -> Unit,
     modifier: Modifier = Modifier

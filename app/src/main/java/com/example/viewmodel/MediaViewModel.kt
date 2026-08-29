@@ -297,6 +297,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun addMedia(item: MediaItem) {
+        viewModelScope.launch {
+            repository.insertMedia(item)
+        }
+    }
+
     fun toggleTrackFavorite(id: String, trackNumber: Int) {
         viewModelScope.launch {
             repository.toggleTrackFavorite(id, trackNumber)
