@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.SearchResultItem
 import androidx.compose.material.icons.filled.CenterFocusWeak
@@ -40,6 +42,7 @@ import com.example.viewmodel.MediaViewModel
 fun SearchScreen(
     viewModel: MediaViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToDetail: (String) -> Unit = {},
     onOpenAddCustomDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -268,13 +271,16 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(searchResults, key = { it.id }) { item ->
-                        val isAlreadyInLibrary = libraryIds.contains(item.id)
+                        val trackedItem = userLibrary.find { it.id == item.id }
 
                         SearchResultCard(
                             item = item,
-                            isAdded = isAlreadyInLibrary,
+                            trackedItem = trackedItem,
                             onAdd = { status ->
                                 viewModel.addFromSearchResult(item, status = status)
+                            },
+                            onClick = {
+                                onNavigateToDetail(item.id)
                             },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         )
@@ -296,17 +302,21 @@ fun SearchScreen(
 @Composable
 fun SearchResultCard(
     item: SearchResultItem,
-    isAdded: Boolean,
+    trackedItem: MediaItem?,
     onAdd: (MediaStatus) -> Unit,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showStatusPicker by remember { mutableStateOf(false) }
+    
+    val borderColor = trackedItem?.status?.color?.copy(alpha = 0.8f) ?: DarkCardBorder
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, DarkCardBorder, RoundedCornerShape(14.dp)),
+            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
+            .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
         Row(
@@ -427,15 +437,15 @@ fun SearchResultCard(
             }
 
             // Action Button
-            if (isAdded) {
+            if (trackedItem != null) {
                 Surface(
                     shape = CircleShape,
-                    color = StatusCompleted.copy(alpha = 0.2f)
+                    color = trackedItem.status.color.copy(alpha = 0.2f)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Added",
-                        tint = StatusCompleted,
+                        tint = trackedItem.status.color,
                         modifier = Modifier
                             .padding(8.dp)
                             .size(20.dp)
