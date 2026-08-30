@@ -3,6 +3,7 @@ package com.example.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
+import androidx.room.Ignore
 
 @Entity(tableName = "media_items")
 data class MediaItem(
@@ -32,26 +33,48 @@ data class MediaItem(
     val progressPercentage: Float
         get() = if (totalProgress > 0) (progress.toFloat() / totalProgress.toFloat()).coerceIn(0f, 1f) else 0f
 
+    @Ignore
+    private var cachedSeasons: List<TvSeason>? = null
+
     fun getSeasons(): List<TvSeason> {
+        cachedSeasons?.let { return it }
         val parsed = TvSeason.parseList(seasonsData)
-        if (parsed.isNotEmpty()) return parsed
-        if (category == MediaType.TV_SHOW || category == MediaType.ANIME) {
-            return TvSeason.generateDefaultSeasons(totalProgress)
+        val result = if (parsed.isNotEmpty()) {
+            parsed
+        } else if (category == MediaType.TV_SHOW || category == MediaType.ANIME) {
+            TvSeason.generateDefaultSeasons(totalProgress)
+        } else {
+            emptyList()
         }
-        return emptyList()
+        cachedSeasons = result
+        return result
     }
+
+    @Ignore
+    private var cachedSeasonProgress: SeasonProgressResult? = null
 
     fun getSeasonProgress(): SeasonProgressResult {
+        cachedSeasonProgress?.let { return it }
         val seasons = getSeasons()
-        return TvSeason.getSeasonProgressBreakdown(seasons, progress)
+        val result = TvSeason.getSeasonProgressBreakdown(seasons, progress)
+        cachedSeasonProgress = result
+        return result
     }
 
+    @Ignore
+    private var cachedTracks: List<AlbumTrack>? = null
+
     fun getTracks(): List<AlbumTrack> {
+        cachedTracks?.let { return it }
         val parsed = AlbumTrack.parseList(tracksData)
-        if (parsed.isNotEmpty()) return parsed
-        if (category == MediaType.MUSIC) {
-            return AlbumTrack.generateDefaultTracks(totalProgress, title)
+        val result = if (parsed.isNotEmpty()) {
+            parsed
+        } else if (category == MediaType.MUSIC) {
+            AlbumTrack.generateDefaultTracks(totalProgress, title)
+        } else {
+            emptyList()
         }
-        return emptyList()
+        cachedTracks = result
+        return result
     }
 }
