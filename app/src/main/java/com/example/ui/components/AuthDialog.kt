@@ -530,7 +530,7 @@ fun AuthDialog(
                                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                         Icon(
                                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                            contentDescription = null
+                                            contentDescription = if (passwordVisible) "Hide password" else "Show password"
                                         )
                                     }
                                 },
@@ -575,7 +575,7 @@ fun AuthDialog(
                                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                         Icon(
                                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                            contentDescription = null
+                                            contentDescription = if (passwordVisible) "Hide password" else "Show password"
                                         )
                                     }
                                 },
