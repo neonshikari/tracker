@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +38,6 @@ import com.example.ui.components.VisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     viewModel: MediaViewModel,
@@ -46,12 +46,12 @@ fun SearchScreen(
     onOpenAddCustomDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val searchQuery by viewModel.internetSearchQuery.collectAsState()
-    val searchCategory by viewModel.internetSearchCategory.collectAsState()
-    val searchResults by viewModel.searchResults.collectAsState()
-    val isSearching by viewModel.isSearching.collectAsState()
-    val userLibrary by viewModel.allMedia.collectAsState()
-    val visualSearchUiState by viewModel.visualSearchUiState.collectAsState()
+    val searchQuery by viewModel.internetSearchQuery.collectAsStateWithLifecycle()
+    val searchCategory by viewModel.internetSearchCategory.collectAsStateWithLifecycle()
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+    val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
+    val userLibrary by viewModel.allMedia.collectAsStateWithLifecycle()
+    val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
 
     var showVisualSearchDialog by remember { mutableStateOf(false) }
     val libraryIds = remember(userLibrary) { userLibrary.map { it.id }.toSet() }

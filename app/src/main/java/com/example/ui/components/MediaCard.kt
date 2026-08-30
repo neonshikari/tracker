@@ -344,7 +344,7 @@ fun MediaCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                items(cardSeasons) { season ->
+                                items(cardSeasons, key = { it.seasonNumber }) { season ->
                                     val (watchedInSeason, isSeasonCompleted) = season.getWatchedCount(cardSeasons, media.progress)
                                     val isCurrentSeason = (cardSeasonProg.currentSeasonNumber == season.seasonNumber) && !isSeasonCompleted && (media.progress < media.totalProgress)
 

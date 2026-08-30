@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +58,7 @@ fun ImportExportDialog(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val allMedia by viewModel.allMedia.collectAsState()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(if (initialTargetCategory != null) 1 else 0) } // 0 = Export Whole Library, 1 = Import by Category
     var selectedImportCategory by remember { mutableStateOf<MediaType?>(initialTargetCategory) }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +48,6 @@ import com.example.ui.components.VisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: MediaViewModel,
@@ -57,16 +57,16 @@ fun HomeScreen(
     onOpenAddCustomDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val allMedia by viewModel.allMedia.collectAsState()
-    val inProgressMedia by viewModel.inProgressMedia.collectAsState()
-    val filteredMedia by viewModel.filteredMedia.collectAsState()
-    val selectedCategory by viewModel.selectedCategory.collectAsState()
-    val selectedStatus by viewModel.selectedStatus.collectAsState()
-    val selectedSortOption by viewModel.selectedSortOption.collectAsState()
-    val sortDirection by viewModel.sortDirection.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val currentUser by viewModel.currentUser.collectAsState()
-    val visualSearchUiState by viewModel.visualSearchUiState.collectAsState()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val inProgressMedia by viewModel.inProgressMedia.collectAsStateWithLifecycle()
+    val filteredMedia by viewModel.filteredMedia.collectAsStateWithLifecycle()
+    val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val selectedStatus by viewModel.selectedStatus.collectAsStateWithLifecycle()
+    val selectedSortOption by viewModel.selectedSortOption.collectAsStateWithLifecycle()
+    val sortDirection by viewModel.sortDirection.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
 
     var showSearchBar by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }

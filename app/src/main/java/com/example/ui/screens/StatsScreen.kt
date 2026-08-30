@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,15 +29,14 @@ import com.example.ui.components.ImportExportDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
     viewModel: MediaViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val allMedia by viewModel.allMedia.collectAsState()
-    val favorites by viewModel.favoriteMedia.collectAsState()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val favorites by viewModel.favoriteMedia.collectAsStateWithLifecycle()
     var showImportExportDialog by remember { mutableStateOf(false) }
     var importExportInitialCategory by remember { mutableStateOf<MediaType?>(null) }
 

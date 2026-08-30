@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +53,8 @@ fun VisualSearchDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val visualSearchState by viewModel.visualSearchUiState.collectAsState()
-    val allMedia by viewModel.allMedia.collectAsState()
+    val visualSearchState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val libraryIds = remember(allMedia) { allMedia.map { it.id }.toSet() }
 
     // Launcher for Real-Time Camera Photo
@@ -565,7 +566,7 @@ private fun VisualSearchResultWindow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    itemsIndexed(result.matchedItems) { idx, item ->
+                    itemsIndexed(result.matchedItems, key = { _, item -> item.id }) { idx, item ->
                         val isSel = idx == selectedIndex
                         Surface(
                             shape = RoundedCornerShape(12.dp),

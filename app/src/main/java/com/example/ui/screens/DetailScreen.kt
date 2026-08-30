@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,10 +66,10 @@ fun DetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val allMedia by viewModel.allMedia.collectAsState()
-    val filteredMedia by viewModel.filteredMedia.collectAsState()
-    val selectedCategory by viewModel.selectedCategory.collectAsState()
-    val searchResults by viewModel.searchResults.collectAsState()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val filteredMedia by viewModel.filteredMedia.collectAsStateWithLifecycle()
+    val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
 
     // Map search results to MediaItems, preserving any already in library
     val searchResultsMediaList = remember(searchResults, allMedia) {
@@ -196,7 +197,7 @@ fun DetailScreen(
                     }
 
                     // Active Deck Position Indicator
-                    val searchQuery by viewModel.searchQuery.collectAsState()
+                    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
                     val deckLabel = remember(selectedCategory, searchQuery, isSearchResultDeck) {
                         if (isSearchResultDeck || searchQuery.isNotBlank()) "SEARCH RESULTS"
                         else selectedCategory?.displayName?.uppercase() ?: "COLLECTION"
