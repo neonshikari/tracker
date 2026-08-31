@@ -51,7 +51,7 @@ fun MediaCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .border(1.5.dp, statusColor.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+            .border(3.dp, statusColor.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -131,8 +131,13 @@ fun MediaCard(
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val displayTitle = if (media.category == MediaType.MUSIC && !media.creator.isNull_or_empty()) {
+                                "${media.creator} - ${media.title}"
+                            } else {
+                                media.title
+                            }
                             Text(
-                                text = media.title,
+                                text = displayTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = OnDarkTextPrimary,
@@ -140,7 +145,7 @@ fun MediaCard(
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            // Metadata row: Release Date, Seasons/Tracks, Creator
+                            // Metadata row: Release Date and Times Watched
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -148,55 +153,28 @@ fun MediaCard(
                             ) {
                                 if (!media.releaseYear.isNull_or_empty()) {
                                     Text(
-                                        text = "Rel: ${media.releaseYear}",
+                                        text = media.releaseYear!!,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = OnDarkTextSecondary
                                     )
                                 }
-                                if (media.category == MediaType.TV_SHOW || media.category == MediaType.ANIME) {
-                                    val seasons = media.getSeasons()
-                                    if (seasons.isNotEmpty()) {
-                                        Text(
-                                            text = "• ${seasons.size} ${if (seasons.size == 1) "Season" else "Seasons"}",
-                                            fontSize = 11.sp,
-                                            color = media.category.color,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                
+                                if (media.timesWatched > 1) {
+                                    val actionWord = when (media.category) {
+                                        MediaType.BOOK, MediaType.COMIC -> "Read"
+                                        MediaType.MUSIC -> "Listened"
+                                        MediaType.GAME -> "Played"
+                                        else -> "Watched"
                                     }
-                                } else if (media.category == MediaType.MUSIC) {
-                                    val tracks = media.getTracks()
-                                    if (tracks.isNotEmpty()) {
-                                        Text(
-                                            text = "• ${tracks.size} Songs",
-                                            fontSize = 11.sp,
-                                            color = media.category.color,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-                                if (!media.creator.isNull_or_empty()) {
                                     Text(
-                                        text = "• ${media.creator}",
+                                        text = "• $actionWord ${media.timesWatched}x",
                                         fontSize = 11.sp,
-                                        color = OnDarkTextMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontWeight = FontWeight.Bold,
+                                        color = media.category.color
                                     )
                                 }
                             }
-
-                            // Added Date in Tracker
-                            val addedStr = remember(media.addedDate) {
-                                val sdf = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault())
-                                sdf.format(java.util.Date(media.addedDate))
-                            }
-                            Text(
-                                text = "Added to tracker: $addedStr",
-                                fontSize = 10.sp,
-                                color = OnDarkTextMuted,
-                                modifier = Modifier.padding(top = 1.dp)
-                            )
                         }
 
                         IconButton(

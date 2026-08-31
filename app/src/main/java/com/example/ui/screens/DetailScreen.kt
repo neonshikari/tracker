@@ -180,82 +180,11 @@ fun DetailScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // HUD Top Header Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(DarkSurfaceVariant)
-                            .border(1.dp, DarkCardBorder, CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = OnDarkTextPrimary
-                        )
-                    }
-
-                    // Active Deck Position Indicator
-                    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-                    val deckLabel = remember(selectedCategory, searchQuery, isSearchResultDeck) {
-                        if (isSearchResultDeck || searchQuery.isNotBlank()) "SEARCH RESULTS"
-                        else selectedCategory?.displayName?.uppercase() ?: "COLLECTION"
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = DarkSurface,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, currentMedia.category.color.copy(alpha = 0.5f))
-                    ) {
-                        Text(
-                            text = "$deckLabel • ${pagerState.currentPage + 1}/${categoryMediaList.size}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = currentMedia.category.color,
-                            letterSpacing = 1.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        IconButton(
-                            onClick = { viewModel.toggleFavorite(currentMedia.id) },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurfaceVariant)
-                                .border(1.dp, DarkCardBorder, CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = if (currentMedia.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = "Favorite",
-                                tint = if (currentMedia.isFavorite) Color(0xFFEF4444) else OnDarkTextMuted
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { showDeleteConfirm = true },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurfaceVariant)
-                                .border(1.dp, DarkCardBorder, CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete",
-                                tint = OnDarkTextMuted
-                            )
-                        }
-                    }
+                // Active Deck Position Indicator (moved to bottom)
+                val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+                val deckLabel = remember(selectedCategory, searchQuery, isSearchResultDeck) {
+                    if (isSearchResultDeck || searchQuery.isNotBlank()) "SEARCH RESULTS"
+                    else selectedCategory?.displayName?.uppercase() ?: "COLLECTION"
                 }
 
                 // 3D Swappable Pager across Category Items
@@ -307,7 +236,7 @@ fun DetailScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .wrapContentHeight()
+                                        .weight(1f)
                                         .clip(RoundedCornerShape(18.dp))
                                         .border(
                                             width = 1.dp,
@@ -324,8 +253,8 @@ fun DetailScreen(
                                                 .crossfade(true)
                                                 .build(),
                                             contentDescription = pageMedia.title,
-                                            contentScale = ContentScale.FillWidth,
-                                            modifier = Modifier.fillMaxWidth().wrapContentHeight()
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
                                         )
                                     } else {
                                         Column(
@@ -500,52 +429,74 @@ fun DetailScreen(
                     }
                 }
 
-                // Swappable Swipe Helper Control Bar (Prev / Next Buttons)
+                // Bottom Action Bar (Replaces Swappable Swipe Helper)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp),
+                        .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = {
-                            if (pagerState.currentPage > 0) {
-                                coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                            }
-                        },
-                        enabled = pagerState.currentPage > 0
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(DarkSurfaceVariant)
+                            .border(1.dp, DarkCardBorder, CircleShape)
                     ) {
-                        Text(
-                            text = "◀ PREVIOUS",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (pagerState.currentPage > 0) CyanPrimary else OnDarkTextMuted.copy(alpha = 0.3f)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = OnDarkTextPrimary
                         )
                     }
 
-                    Text(
-                        text = "SWIPE OR USE BUTTONS TO SWAP",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = OnDarkTextMuted,
-                        letterSpacing = 1.sp
-                    )
-
-                    TextButton(
-                        onClick = {
-                            if (pagerState.currentPage < categoryMediaList.size - 1) {
-                                coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                            }
-                        },
-                        enabled = pagerState.currentPage < categoryMediaList.size - 1
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = DarkSurface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, currentMedia.category.color.copy(alpha = 0.5f))
                     ) {
                         Text(
-                            text = "NEXT ▶",
+                            text = "$deckLabel • ${pagerState.currentPage + 1}/${categoryMediaList.size}",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (pagerState.currentPage < categoryMediaList.size - 1) CyanPrimary else OnDarkTextMuted.copy(alpha = 0.3f)
+                            fontWeight = FontWeight.ExtraBold,
+                            color = currentMedia.category.color,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                         )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconButton(
+                            onClick = { viewModel.toggleFavorite(currentMedia.id) },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurfaceVariant)
+                                .border(1.dp, DarkCardBorder, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = if (currentMedia.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Favorite",
+                                tint = if (currentMedia.isFavorite) Color(0xFFEF4444) else OnDarkTextMuted
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurfaceVariant)
+                                .border(1.dp, DarkCardBorder, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Delete",
+                                tint = OnDarkTextMuted
+                            )
+                        }
                     }
                 }
             }

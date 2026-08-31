@@ -44,7 +44,7 @@ fun RatingStars(
                 modifier = Modifier
                     .size(starSize)
                     .then(
-                        if (isEditable && onRatingChanged != null) {
+                        if (onRatingChanged != null) {
                             Modifier.clickable { onRatingChanged(starValue) }
                         } else Modifier
                     )

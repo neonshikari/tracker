@@ -347,7 +347,7 @@ fun SearchResultCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(3.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
@@ -409,52 +409,22 @@ fun SearchResultCard(
                     }
 
                     if (!item.releaseYear.isNull_or_empty()) {
-                        Text(text = "Rel: ${item.releaseYear!!}", fontSize = 11.sp, color = OnDarkTextSecondary)
-                    }
-
-                    if (item.category == com.example.data.MediaType.TV_SHOW || item.category == com.example.data.MediaType.ANIME) {
-                        val seasons = item.getSeasons()
-                        if (seasons.isNotEmpty()) {
-                            Text(
-                                text = "• ${seasons.size} ${if (seasons.size == 1) "Season" else "Seasons"} (${item.totalProgress} Ep)",
-                                fontSize = 11.sp,
-                                color = item.category.color,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    } else if (item.category == com.example.data.MediaType.MUSIC) {
-                        val tracks = item.getTracks()
-                        if (tracks.isNotEmpty()) {
-                            Text(
-                                text = "• ${tracks.size} Songs",
-                                fontSize = 11.sp,
-                                color = item.category.color,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                        Text(text = item.releaseYear!!, fontSize = 11.sp, color = OnDarkTextSecondary)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
+                val displayTitle = if (item.category == com.example.data.MediaType.MUSIC && !item.creator.isNull_or_empty()) {
+                    "${item.creator} - ${item.title}"
+                } else {
+                    item.title
+                }
                 Text(
-                    text = item.title,
+                    text = displayTitle,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnDarkTextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                if (!item.creator.isNull_or_empty()) {
-                    Text(
-                        text = item.creator!!,
-                        fontSize = 11.sp,
-                        color = OnDarkTextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
 
                 if (!item.synopsis.isNull_or_empty()) {
                     Spacer(modifier = Modifier.height(4.dp))
