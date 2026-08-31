@@ -402,6 +402,7 @@ fun HomeScreen(
                         onClick = { onNavigateToDetail(item.id) },
                         onIncrementProgress = { viewModel.incrementProgress(item.id) },
                         onToggleFavorite = { viewModel.toggleFavorite(item.id) },
+                        onRatingChanged = { rating -> viewModel.updateRating(item.id, rating) },
                         onIncrementTimesWatched = { viewModel.incrementTimesWatched(item.id) },
                         onToggleTrackFavorite = { trackNum -> viewModel.toggleTrackFavorite(item.id, trackNum) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -504,7 +505,7 @@ fun InProgressCarouselCard(
         modifier = Modifier
             .width(160.dp)
             .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, DarkCardBorder, RoundedCornerShape(14.dp))
+            .border(4.dp, media.status.color, RoundedCornerShape(14.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
@@ -513,7 +514,7 @@ fun InProgressCarouselCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp)
-                    .background(DarkSurfaceVariant)
+                    .background(DarkBackground)
             ) {
                 if (!media.backdropUrl.isNull_or_empty() || !media.thumbnailUrl.isNull_or_empty()) {
                     AsyncImage(
@@ -545,14 +546,30 @@ fun InProgressCarouselCard(
             }
 
             Column(modifier = Modifier.padding(10.dp)) {
+                val carouselDisplayTitle = if (media.category == MediaType.MUSIC && !media.creator.isNullOrEmpty()) {
+                    "${media.creator} - ${media.title}"
+                } else {
+                    media.title
+                }
                 Text(
-                    text = media.title,
+                    text = carouselDisplayTitle,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnDarkTextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (!media.releaseYear.isNullOrEmpty()) {
+                    Text(
+                        text = media.releaseYear!!,
+                        fontSize = 10.sp,
+                        color = OnDarkTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 1.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 

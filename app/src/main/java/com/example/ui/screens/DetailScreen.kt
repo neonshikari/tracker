@@ -150,6 +150,12 @@ fun DetailScreen(
         notesText = currentMedia.notes ?: ""
     }
 
+    val statusColor by animateColorAsState(
+        targetValue = currentMedia.status.color,
+        animationSpec = tween(400),
+        label = "statusAmbientColor"
+    )
+
     Scaffold(
         containerColor = Color(0xFF07080D)
     ) { innerPadding ->
@@ -157,19 +163,52 @@ fun DetailScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .background(Color(0xFF07080D))
         ) {
-            // Cyberpunk Radial Background Ambient Glow (Brighter)
+            // Bright Ambient Lighting matching the edge color of card (content status)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                currentMedia.status.color.copy(alpha = 0.45f),
-                                currentMedia.category.color.copy(alpha = 0.25f),
+                                statusColor.copy(alpha = 0.60f),
+                                statusColor.copy(alpha = 0.30f),
+                                statusColor.copy(alpha = 0.10f),
                                 Color(0xFF07080D)
                             ),
-                            radius = 1400f
+                            radius = 1600f
+                        )
+                    )
+            )
+
+            // Top Ambient Light Flare
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                statusColor.copy(alpha = 0.45f),
+                                statusColor.copy(alpha = 0.15f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            // Center Spotlight Glow behind the card
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                statusColor.copy(alpha = 0.45f),
+                                Color.Transparent
+                            ),
+                            radius = 800f
                         )
                     )
             )
@@ -213,17 +252,17 @@ fun DetailScreen(
                             .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // SLEEK MINIMALIST SWAPPABLE CARD (LIGHT EDGES, FULL UNBROKEN POSTER)
+                        // SLEEK MINIMALIST SWAPPABLE CARD (THICK EDGES, FULL UNBROKEN POSTER)
                         Card(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(24.dp))
                                 .border(
-                                    width = 1.5.dp,
-                                    color = pageMedia.status.color.copy(alpha = 0.9f),
+                                    width = 5.dp,
+                                    color = pageMedia.status.color,
                                     shape = RoundedCornerShape(24.dp)
                                 )
-                                .shadow(14.dp, RoundedCornerShape(24.dp), spotColor = pageMedia.status.color),
+                                .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = pageMedia.status.color.copy(alpha = 0.3f)),
                             colors = CardDefaults.cardColors(containerColor = DarkSurface)
                         ) {
                             Column(
@@ -232,7 +271,7 @@ fun DetailScreen(
                                     .padding(14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                // 1. WHOLE UNBROKEN POSTER ARTWORK (NO BADGES OVERLAPPING THE POSTER)
+                                // 1. WHOLE UNBROKEN POSTER ARTWORK (EMPTY SPACE MATCHES APP THEME BACKGROUND)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -243,7 +282,7 @@ fun DetailScreen(
                                             color = DarkCardBorder,
                                             shape = RoundedCornerShape(18.dp)
                                         )
-                                        .background(DarkSurfaceVariant),
+                                        .background(DarkBackground),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (!pageMedia.thumbnailUrl.isNull_or_empty() || !pageMedia.backdropUrl.isNull_or_empty()) {
@@ -253,7 +292,7 @@ fun DetailScreen(
                                                 .crossfade(true)
                                                 .build(),
                                             contentDescription = pageMedia.title,
-                                            contentScale = ContentScale.Crop,
+                                            contentScale = ContentScale.Fit,
                                             modifier = Modifier.fillMaxSize()
                                         )
                                     } else {
@@ -355,9 +394,14 @@ fun DetailScreen(
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                // 3. TITLE & CREATOR
+                                // 3. TITLE & RELEASE DATE (for music: bandname - album title, release date)
+                                val cardDisplayTitle = if (pageMedia.category == MediaType.MUSIC && !pageMedia.creator.isNullOrEmpty()) {
+                                    "${pageMedia.creator} - ${pageMedia.title}"
+                                } else {
+                                    pageMedia.title
+                                }
                                 Text(
-                                    text = pageMedia.title,
+                                    text = cardDisplayTitle,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = OnDarkTextPrimary,
@@ -366,9 +410,9 @@ fun DetailScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
 
-                                if (!pageMedia.creator.isNull_or_empty() || !pageMedia.releaseYear.isNull_or_empty()) {
+                                if (!pageMedia.releaseYear.isNullOrEmpty()) {
                                     Text(
-                                        text = listOfNotNull(pageMedia.creator, pageMedia.releaseYear).joinToString(" • "),
+                                        text = pageMedia.releaseYear!!,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = OnDarkTextSecondary,
@@ -526,8 +570,8 @@ fun DetailScreen(
                         modifier = Modifier
                             .size(54.dp, 76.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, currentMedia.category.color, RoundedCornerShape(10.dp)),
-                        color = DarkSurfaceVariant
+                            .border(3.dp, currentMedia.category.color, RoundedCornerShape(10.dp)),
+                        color = DarkBackground
                     ) {
                         if (!currentMedia.thumbnailUrl.isNull_or_empty()) {
                             AsyncImage(

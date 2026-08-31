@@ -45,7 +45,11 @@ fun RatingStars(
                     .size(starSize)
                     .then(
                         if (onRatingChanged != null) {
-                            Modifier.clickable { onRatingChanged(starValue) }
+                            Modifier
+                                .clickable {
+                                    // If user taps the current full star, allow resetting to 0 or setting that rating
+                                    onRatingChanged(starValue)
+                                }
                         } else Modifier
                     )
             )

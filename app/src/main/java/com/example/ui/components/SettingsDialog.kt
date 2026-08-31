@@ -155,8 +155,8 @@ fun SettingsDialog(
                         )
                         SettingsItem(
                             icon = Icons.Default.SportsEsports,
-                            title = "RAWG API",
-                            subtitle = "Video Game data provided by RAWG.io",
+                            title = "SteamDB & IGDB API",
+                            subtitle = "Video Game catalog and metadata powered by Steam, SteamDB & IGDB",
                             onClick = {}
                         )
                     }

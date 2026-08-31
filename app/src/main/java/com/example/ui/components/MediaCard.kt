@@ -40,6 +40,7 @@ fun MediaCard(
     onClick: () -> Unit,
     onIncrementProgress: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onRatingChanged: (Float) -> Unit = {},
     onIncrementTimesWatched: () -> Unit = {},
     onToggleTrackFavorite: (trackNumber: Int) -> Unit = {},
     modifier: Modifier = Modifier
@@ -51,7 +52,7 @@ fun MediaCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .border(3.dp, statusColor.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+            .border(6.dp, statusColor, RoundedCornerShape(16.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -65,22 +66,23 @@ fun MediaCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                // Thumbnail Poster Image
+                // Thumbnail Poster Image (Uncropped via ContentScale.Fit, empty space matches app theme background)
                 Box(
                     modifier = Modifier
                         .width(72.dp)
                         .height(108.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkSurfaceVariant)
+                        .background(DarkBackground),
+                    contentAlignment = Alignment.Center
                 ) {
-                    if (!media.thumbnailUrl.isNull_or_empty()) {
+                    if (!media.thumbnailUrl.isNullOrEmpty()) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(media.thumbnailUrl)
                                 .crossfade(true)
                                 .build(),
                             contentDescription = media.title,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
@@ -131,7 +133,7 @@ fun MediaCard(
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            val displayTitle = if (media.category == MediaType.MUSIC && !media.creator.isNull_or_empty()) {
+                            val displayTitle = if (media.category == MediaType.MUSIC && !media.creator.isNullOrEmpty()) {
                                 "${media.creator} - ${media.title}"
                             } else {
                                 media.title
@@ -151,7 +153,7 @@ fun MediaCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.padding(top = 2.dp)
                             ) {
-                                if (!media.releaseYear.isNull_or_empty()) {
+                                if (!media.releaseYear.isNullOrEmpty()) {
                                     Text(
                                         text = media.releaseYear!!,
                                         fontSize = 11.sp,
@@ -160,7 +162,8 @@ fun MediaCard(
                                     )
                                 }
                                 
-                                if (media.timesWatched > 1) {
+                                val consumptionCount = if (media.timesWatched > 0) media.timesWatched else if (media.status == com.example.data.MediaStatus.COMPLETED) 1 else 0
+                                if (consumptionCount > 0) {
                                     val actionWord = when (media.category) {
                                         MediaType.BOOK, MediaType.COMIC -> "Read"
                                         MediaType.MUSIC -> "Listened"
@@ -168,7 +171,7 @@ fun MediaCard(
                                         else -> "Watched"
                                     }
                                     Text(
-                                        text = "• $actionWord ${media.timesWatched}x",
+                                        text = "• $actionWord ${consumptionCount}x",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = media.category.color
@@ -213,22 +216,22 @@ fun MediaCard(
                             )
                         }
 
-                        // Rating display: Empty/Unrated by default if rating <= 0f
-                        if (media.rating > 0f) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RatingStars(rating = media.rating, starSize = 11.dp)
-                                Spacer(modifier = Modifier.width(4.dp))
+                        // Rating display with interactive tappable stars
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RatingStars(
+                                rating = media.rating,
+                                starSize = 14.dp,
+                                onRatingChanged = onRatingChanged
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            if (media.rating > 0f) {
                                 Text(
                                     text = String.format(java.util.Locale.US, "%.1f", media.rating),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AmberTertiary
                                 )
-                            }
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RatingStars(rating = 0f, starSize = 11.dp)
-                                Spacer(modifier = Modifier.width(4.dp))
+                            } else {
                                 Text(
                                     text = "Unrated",
                                     fontSize = 10.sp,

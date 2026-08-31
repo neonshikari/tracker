@@ -347,7 +347,7 @@ fun SearchResultCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .border(3.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(5.5.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
@@ -357,23 +357,23 @@ fun SearchResultCard(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Image Cover
+            // Image Cover (Uncropped via ContentScale.Fit, empty space matches app theme background)
             Box(
                 modifier = Modifier
                     .width(60.dp)
                     .height(88.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(DarkSurfaceVariant),
+                    .background(DarkBackground),
                 contentAlignment = Alignment.Center
             ) {
-                if (!item.thumbnailUrl.isNull_or_empty()) {
+                if (!item.thumbnailUrl.isNullOrEmpty()) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
                             .data(item.thumbnailUrl)
                             .crossfade(true)
                             .build(),
                         contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -408,11 +408,11 @@ fun SearchResultCard(
                         )
                     }
 
-                    if (!item.releaseYear.isNull_or_empty()) {
+                    if (!item.releaseYear.isNullOrEmpty()) {
                         Text(text = item.releaseYear!!, fontSize = 11.sp, color = OnDarkTextSecondary)
                     }
                 }
-                val displayTitle = if (item.category == com.example.data.MediaType.MUSIC && !item.creator.isNull_or_empty()) {
+                val displayTitle = if (item.category == com.example.data.MediaType.MUSIC && !item.creator.isNullOrEmpty()) {
                     "${item.creator} - ${item.title}"
                 } else {
                     item.title
@@ -426,7 +426,7 @@ fun SearchResultCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (!item.synopsis.isNull_or_empty()) {
+                if (!item.synopsis.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = item.synopsis!!,
