@@ -94,7 +94,14 @@ fun DetailScreen(
     }
 
     val isSearchResultDeck = remember(fromSearch, searchResultsMediaList, mediaId) {
-        fromSearch && searchResultsMediaList.any { it.id == mediaId }
+        fromSearch && searchResultsMediaList.isNotEmpty()
+    }
+
+    val currentSearchItem = remember(searchResults, mediaId) { searchResults.find { it.id == mediaId } }
+    LaunchedEffect(currentSearchItem) {
+        if (currentSearchItem != null && currentSearchItem.category == com.example.data.MediaType.MUSIC && currentSearchItem.tracksData == null) {
+            viewModel.fetchTracksForSearchItem(currentSearchItem.id)
+        }
     }
 
     // Determine active category media list to swipe across
@@ -299,8 +306,8 @@ fun DetailScreen(
                                 // 1. WHOLE UNBROKEN POSTER ARTWORK (NO BADGES OVERLAPPING THE POSTER)
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
                                         .fillMaxWidth()
+                                        .wrapContentHeight()
                                         .clip(RoundedCornerShape(18.dp))
                                         .border(
                                             width = 1.dp,
@@ -317,8 +324,8 @@ fun DetailScreen(
                                                 .crossfade(true)
                                                 .build(),
                                             contentDescription = pageMedia.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
+                                            contentScale = ContentScale.FillWidth,
+                                            modifier = Modifier.fillMaxWidth().wrapContentHeight()
                                         )
                                     } else {
                                         Column(
@@ -578,7 +585,7 @@ fun DetailScreen(
                                     .crossfade(true)
                                     .build(),
                                 contentDescription = currentMedia.title,
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {

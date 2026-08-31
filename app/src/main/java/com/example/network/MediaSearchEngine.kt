@@ -512,9 +512,8 @@ class MediaSearchEngine {
         )
     )
 
-    suspend fun search(query: String, filterCategory: MediaType? = null): List<SearchResultItem> = withContext(Dispatchers.IO) {
+        suspend fun search(query: String, filterCategory: MediaType? = null, musicOption: com.example.data.MusicSearchOption = com.example.data.MusicSearchOption.ALBUM): List<SearchResultItem> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
-
         if (trimmed.isEmpty()) {
             return@withContext emptyList()
         }
@@ -567,9 +566,9 @@ class MediaSearchEngine {
                 fetchJikanAnime(encoded, apiResults)
             }
             MediaType.MUSIC -> {
-                fetchItunesAlbums(encoded, trimmed, apiResults)
-                fetchDeezerAlbums(encoded, apiResults)
-                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
+                fetchItunesAlbums(encoded, trimmed, apiResults, musicOption)
+                fetchDeezerAlbums(encoded, apiResults, musicOption)
+                fetchMusicBrainzAlbums(encoded, trimmed, apiResults, musicOption)
             }
             null -> {
                 // Multi-category search
@@ -582,8 +581,8 @@ class MediaSearchEngine {
                 fetchAniList(trimmed, "ANIME", apiResults)
                 fetchAniList(trimmed, "MANGA", apiResults)
                 fetchGoogleBooks(encoded, isComicSearch = false, targetCategory = MediaType.BOOK, results = apiResults)
-                fetchMusicBrainzAlbums(encoded, trimmed, apiResults)
-                fetchItunesAlbums(encoded, trimmed, apiResults)
+                fetchMusicBrainzAlbums(encoded, trimmed, apiResults, musicOption)
+                fetchItunesAlbums(encoded, trimmed, apiResults, musicOption)
             }
         }
 
@@ -645,6 +644,7 @@ class MediaSearchEngine {
      * 1 -> EPs
      * 2 -> Singles, Mixtapes, Collections/Compilations, Remixes, Live Albums, etc.
      */
+
     private fun getMusicReleaseTier(item: SearchResultItem): Int {
         if (item.category != MediaType.MUSIC) return 0
 
@@ -750,8 +750,8 @@ class MediaSearchEngine {
             if (qWords.isNotEmpty() && creatorWordsMatched == qWords.size) {
                 score += 300.0 // All query words found in creator/artist name
             }
-        }
 
+        }
         // 6. Genre Match
         val genreLower = item.genres?.lowercase()?.trim() ?: ""
         if (genreLower.contains(q)) {
@@ -1733,7 +1733,7 @@ class MediaSearchEngine {
 
     private fun isDeluxeAlbum(title: String): Boolean = false
 
-    private fun fetchItunesAlbumTracks(collectionId: Long): String? {
+    fun fetchItunesAlbumTracks(collectionId: Long): String? {
         if (collectionId <= 0L) return null
         try {
             val urlStr = "https://itunes.apple.com/lookup?id=$collectionId&entity=song"
@@ -1767,7 +1767,7 @@ class MediaSearchEngine {
         return null
     }
 
-    private fun fetchDeezerAlbumTracks(albumId: String): String? {
+    fun fetchDeezerAlbumTracks(albumId: String): String? {
         if (albumId.isBlank()) return null
         try {
             val urlStr = "https://api.deezer.com/album/$albumId/tracks"
@@ -1798,7 +1798,7 @@ class MediaSearchEngine {
         return null
     }
 
-    private fun fetchMusicBrainzReleaseGroupTracks(mbid: String, albumTitle: String, artistName: String): String? {
+    fun fetchMusicBrainzReleaseGroupTracks(mbid: String, albumTitle: String, artistName: String): String? {
         if (mbid.isBlank()) return null
         try {
             val urlStr = "https://musicbrainz.org/ws/2/release?release-group=$mbid&inc=recordings&fmt=json&limit=1"
@@ -1856,12 +1856,33 @@ class MediaSearchEngine {
         }
         return null
     }
+    fun fetchAlbumTracks(item: SearchResultItem): String? {
+        val id = item.id
+        if (id.startsWith("mb-")) {
+            val mbid = id.substringAfter("mb-")
+            return fetchMusicBrainzReleaseGroupTracks(mbid, item.title, item.creator ?: "")
+        }
+        if (id.startsWith("itunes-album-")) {
+            val collectionId = id.substringAfter("itunes-album-").toLongOrNull() ?: return null
+            return fetchItunesAlbumTracks(collectionId)
+        }
+        if (id.startsWith("deezer-album-")) {
+            val albumId = id.substringAfter("deezer-album-")
+            return fetchDeezerAlbumTracks(albumId)
+        }
+        return null
+    }
+
     // MusicBrainz Album and Artist Integration
-    private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
+    private fun fetchMusicBrainzAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>, musicOption: com.example.data.MusicSearchOption) {
         val seenMbids = mutableSetOf<String>()
 
-        // 1. Direct release-group search
-        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=$encodedQuery%20AND%20(primarytype:album%20OR%20primarytype:ep)&fmt=json&limit=20"
+        val prefix = when (musicOption) {
+            com.example.data.MusicSearchOption.ARTIST -> "artist:"
+            com.example.data.MusicSearchOption.ALBUM -> "releasegroup:"
+        }
+
+        val rgUrl = "https://musicbrainz.org/ws/2/release-group/?query=${prefix}${encodedQuery}%20AND%20(primarytype:album%20OR%20primarytype:ep)&fmt=json&limit=20"
         parseMusicBrainzReleaseGroups(rgUrl, seenMbids, results)
     }
 
@@ -1907,7 +1928,6 @@ class MediaSearchEngine {
                 val trackCount = if (isSingle) 1 else if (isEp) 5 else 10
 
                 val coverUrl = "https://coverartarchive.org/release-group/$mbid/front-500"
-                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, title))
 
                 results.add(
                     SearchResultItem(
@@ -1922,7 +1942,7 @@ class MediaSearchEngine {
                         thumbnailUrl = coverUrl,
                         backdropUrl = coverUrl,
                         defaultRating = 4.8f,
-                        tracksData = tracksJson
+                        tracksData = null
                     )
                 )
             }
@@ -1932,37 +1952,42 @@ class MediaSearchEngine {
     }
 
     // iTunes Music Album & Artist Integration
-    private fun fetchItunesAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
+    private fun fetchItunesAlbums(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>, musicOption: com.example.data.MusicSearchOption) {
         val seenIds = mutableSetOf<String>()
 
         // 1. Search by album title or keyword
-        val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=25"
-        parseItunesAlbums(albumUrl, seenIds, results)
+        if (musicOption == com.example.data.MusicSearchOption.ALBUM) {
+            val albumUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=album&limit=25"
+            parseItunesAlbums(albumUrl, seenIds, results)
+        }
 
         // 2. Search by artist name to fetch full artist discography
-        val artistSearchUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=musicArtist&limit=3"
-        val artistJson = httpGet(artistSearchUrl)
-        if (artistJson != null) {
-            try {
-                val root = JSONObject(artistJson)
-                val artistResults = root.optJSONArray("results")
-                if (artistResults != null) {
-                    for (i in 0 until artistResults.length()) {
-                        val artistObj = artistResults.getJSONObject(i)
-                        val artistId = artistObj.optLong("artistId", 0L)
-                        if (artistId > 0) {
-                            val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=25"
-                            parseItunesAlbums(lookupUrl, seenIds, results)
+        if (musicOption == com.example.data.MusicSearchOption.ARTIST) {
+            val artistSearchUrl = "https://itunes.apple.com/search?term=$encodedQuery&entity=musicArtist&limit=3"
+            val artistJson = httpGet(artistSearchUrl)
+            if (artistJson != null) {
+                try {
+                    val root = JSONObject(artistJson)
+                    val artistResults = root.optJSONArray("results")
+                    if (artistResults != null) {
+                        for (i in 0 until artistResults.length()) {
+                            val artistObj = artistResults.getJSONObject(i)
+                            val artistId = artistObj.optLong("artistId", 0L)
+                            if (artistId > 0) {
+                                val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=album&limit=25"
+                                parseItunesAlbums(lookupUrl, seenIds, results)
+                            }
                         }
                     }
+                } catch (e: Exception) {
+                    // Ignore
                 }
-            } catch (e: Exception) {
-                // Ignore
             }
         }
     }
 
     private fun parseItunesAlbums(urlStr: String, seenIds: MutableSet<String>, results: MutableList<SearchResultItem>) {
+
         val jsonStr = httpGet(urlStr) ?: return
         try {
             val root = JSONObject(jsonStr)
@@ -2004,7 +2029,6 @@ class MediaSearchEngine {
                     isRemix -> "Remix"
                     else -> "Studio Album (LP)"
                 }
-                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(trackCount, albumName))
 
                 results.add(
                     SearchResultItem(
@@ -2019,7 +2043,7 @@ class MediaSearchEngine {
                         thumbnailUrl = artwork.ifBlank { null },
                         backdropUrl = artwork.ifBlank { null },
                         defaultRating = 4.8f,
-                        tracksData = tracksJson
+                        tracksData = null
                     )
                 )
             }
@@ -2029,7 +2053,7 @@ class MediaSearchEngine {
     }
 
     // Deezer Music Album Search Integration
-    private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>) {
+    private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>, musicOption: com.example.data.MusicSearchOption) {
         val seenIds = mutableSetOf<String>()
 
         // 1. Direct album search
@@ -2100,7 +2124,6 @@ class MediaSearchEngine {
                     isRemix -> "Remix"
                     else -> "Studio Album (LP)"
                 }
-                val tracksJson = com.example.data.AlbumTrack.toJsonArray(com.example.data.AlbumTrack.generateDefaultTracks(nbTracks, title))
 
                 results.add(
                     SearchResultItem(
@@ -2115,7 +2138,7 @@ class MediaSearchEngine {
                         thumbnailUrl = coverUrl.ifBlank { null },
                         backdropUrl = coverUrl.ifBlank { null },
                         defaultRating = 4.8f,
-                        tracksData = tracksJson
+                        tracksData = null
                     )
                 )
             }

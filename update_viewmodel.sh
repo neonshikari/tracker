@@ -1,0 +1,5 @@
+sed -i 's/val internetSearchCategory = MutableStateFlow<MediaType?>(MediaType.MOVIE)/val internetSearchCategory = MutableStateFlow<MediaType?>(MediaType.MOVIE)\n    val internetSearchMusicOption = MutableStateFlow(com.example.data.MusicSearchOption.ANY)/' app/src/main/java/com/example/viewmodel/MediaViewModel.kt
+sed -i 's/combine(internetSearchQuery, internetSearchCategory) { query, category ->/combine(internetSearchQuery, internetSearchCategory, internetSearchMusicOption) { query, category, musicOption ->/' app/src/main/java/com/example/viewmodel/MediaViewModel.kt
+sed -i 's/Pair(query, category)/Triple(query, category, musicOption)/' app/src/main/java/com/example/viewmodel/MediaViewModel.kt
+sed -i 's/collect { (query, category) ->/collect { (query, category, musicOption) ->/' app/src/main/java/com/example/viewmodel/MediaViewModel.kt
+sed -i 's/val results = repository.searchInternetCatalog(query, category)/val results = repository.searchInternetCatalog(query, category, musicOption)/' app/src/main/java/com/example/viewmodel/MediaViewModel.kt

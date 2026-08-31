@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -48,6 +49,7 @@ fun SearchScreen(
 ) {
     val searchQuery by viewModel.internetSearchQuery.collectAsStateWithLifecycle()
     val searchCategory by viewModel.internetSearchCategory.collectAsStateWithLifecycle()
+    val musicSearchOption by viewModel.internetSearchMusicOption.collectAsStateWithLifecycle()
     val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
     val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
     val userLibrary by viewModel.allMedia.collectAsStateWithLifecycle()
@@ -99,12 +101,14 @@ fun SearchScreen(
                         Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = PurplePrimary)
                     },
                     trailingIcon = {
-                        IconButton(onClick = { showVisualSearchDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.CenterFocusWeak,
-                                contentDescription = "Visual Search Camera",
-                                tint = PurplePrimary
-                            )
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.updateInternetSearchQuery("") }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear search",
+                                    tint = OnDarkTextMuted
+                                )
+                            }
                         }
                     },
                     singleLine = true,
@@ -127,6 +131,34 @@ fun SearchScreen(
                     onCategorySelected = { viewModel.selectInternetSearchCategory(it ?: com.example.data.MediaType.MOVIE) },
                     showAllOption = false
                 )
+
+                if (searchCategory == com.example.data.MediaType.MUSIC) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.example.data.MusicSearchOption.entries.forEach { option ->
+                            val isSelected = option == musicSearchOption
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { viewModel.selectInternetSearchMusicOption(option) },
+                                label = { Text(option.displayName, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PurplePrimary,
+                                    selectedLabelColor = Color.Black,
+                                    containerColor = DarkSurface,
+                                    labelColor = OnDarkTextSecondary
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    borderColor = if (isSelected) PurplePrimary else DarkCardBorder,
+                                    enabled = true,
+                                    selected = isSelected
+                                )
+                            )
+                        }
+                    }
+                }
             }
         },
         containerColor = DarkBackground

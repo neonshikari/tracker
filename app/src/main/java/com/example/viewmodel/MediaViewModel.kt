@@ -7,6 +7,8 @@ import com.example.data.*
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(FlowPreview::class)
 class MediaViewModel(application: Application) : AndroidViewModel(application) {
@@ -109,6 +111,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // Internet Search State
     val internetSearchQuery = MutableStateFlow("")
     val internetSearchCategory = MutableStateFlow<MediaType?>(MediaType.MOVIE)
+    val internetSearchMusicOption = MutableStateFlow(com.example.data.MusicSearchOption.ALBUM)
     private val _isSearching = MutableStateFlow(false)
     val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
 
@@ -118,11 +121,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Debounce internet search
         viewModelScope.launch {
-            combine(internetSearchQuery, internetSearchCategory) { query, category ->
-                Pair(query, category)
-            }.debounce(300).collect { (query, category) ->
+            combine(internetSearchQuery, internetSearchCategory, internetSearchMusicOption) { query, category, musicOption ->
+                Triple(query, category, musicOption)
+            }.debounce(300).collect { (query, category, musicOption) ->
                 _isSearching.value = true
-                val results = repository.searchInternetCatalog(query, category)
+                val results = repository.searchInternetCatalog(query, category, musicOption)
                 _searchResults.value = results
                 _isSearching.value = false
             }
@@ -167,6 +170,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         internetSearchCategory.value = category
     }
 
+    fun selectInternetSearchMusicOption(option: com.example.data.MusicSearchOption) {
+        internetSearchMusicOption.value = option
+    }
+
     fun startVisualSearch(bitmap: android.graphics.Bitmap, category: MediaType? = internetSearchCategory.value) {
         _visualSearchUiState.value = VisualSearchUiState.Analyzing(bitmap)
         viewModelScope.launch {
@@ -193,6 +200,24 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _visualSearchUiState.value = VisualSearchUiState.Idle
     }
 
+
+    fun fetchTracksForSearchItem(itemId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val items = _searchResults.value.toMutableList()
+            val index = items.indexOfFirst { it.id == itemId }
+            if (index != -1) {
+                val item = items[index]
+                if (item.category == MediaType.MUSIC && item.tracksData == null) {
+                    val tracksData = repository.fetchAlbumTracks(item)
+                    if (tracksData != null) {
+                        items[index] = item.copy(tracksData = tracksData)
+                        _searchResults.value = items
+                    }
+                }
+            }
+        }
+    }
+
     fun addFromSearchResult(
         searchItem: SearchResultItem,
         status: MediaStatus = MediaStatus.IN_PROGRESS,
@@ -215,9 +240,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 else -> initialProgress
             }
 
-            val finalTracksData = searchItem.tracksData ?: if (searchItem.category == MediaType.MUSIC && searchItem.totalProgress > 0) {
-                AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(searchItem.totalProgress, searchItem.title))
-            } else null
+            var finalTracksData = searchItem.tracksData
+            if (finalTracksData == null && searchItem.category == MediaType.MUSIC) {
+                finalTracksData = withContext(Dispatchers.IO) {
+                    repository.fetchAlbumTracks(searchItem)
+                }
+            }
+            if (finalTracksData == null && searchItem.category == MediaType.MUSIC && searchItem.totalProgress > 0) {
+                finalTracksData = AlbumTrack.toJsonArray(AlbumTrack.generateDefaultTracks(searchItem.totalProgress, searchItem.title))
+            }
 
             val newItem = MediaItem(
                 id = searchItem.id,

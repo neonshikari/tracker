@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 enum class AppTheme(val displayName: String) {
     WHITE("White"),
     DARK("Dark"),
-    OLED("OLED (Pitch Black)"),
+    OLED("OLED"),
     SEPIA("Sepia"),
     GREY("Grey"),
     DARK_BLUE("Dark Blue")

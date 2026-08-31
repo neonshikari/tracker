@@ -281,8 +281,12 @@ class MediaRepository(private val mediaDao: MediaDao) {
         )
     }
 
-    suspend fun searchInternetCatalog(query: String, category: MediaType? = null): List<SearchResultItem> {
-        return searchEngine.search(query, category)
+    suspend fun fetchAlbumTracks(item: SearchResultItem): String? {
+        return searchEngine.fetchAlbumTracks(item)
+    }
+
+    suspend fun searchInternetCatalog(query: String, category: MediaType? = null, musicOption: MusicSearchOption = MusicSearchOption.ALBUM): List<SearchResultItem> {
+        return searchEngine.search(query, category, musicOption)
     }
 
     fun getPopularRecommendations(): List<SearchResultItem> {
