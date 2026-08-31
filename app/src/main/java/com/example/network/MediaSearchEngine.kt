@@ -896,7 +896,7 @@ class MediaSearchEngine {
         graphql.put("query", """
             query (${'$'}search: String, ${'$'}type: MediaType) {
               Page(perPage: 8) {
-                media(search: ${'$'}search, type: ${'$'}type) {
+                media(search: ${'$'}search, type: ${'$'}type, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
                   id
                   title {
                     romaji
@@ -1277,7 +1277,7 @@ class MediaSearchEngine {
 
     // OpenLibrary API for Comics
     private fun fetchOpenLibraryComics(encodedQuery: String, results: MutableList<SearchResultItem>) {
-        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=12"
+        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=12&sort=editions"
         val jsonStr = httpGet(urlStr) ?: return
         val root = JSONObject(jsonStr)
         val docs = root.optJSONArray("docs") ?: return
@@ -1621,7 +1621,7 @@ class MediaSearchEngine {
     }
 
     private fun fetchOpenLibraryBooks(encodedQuery: String, results: MutableList<SearchResultItem>) {
-        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=6"
+        val urlStr = "https://openlibrary.org/search.json?q=$encodedQuery&limit=6&sort=editions"
         val jsonStr = httpGet(urlStr) ?: return
         val root = JSONObject(jsonStr)
         val docs = root.optJSONArray("docs") ?: return
