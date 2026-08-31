@@ -222,7 +222,7 @@ private fun VisualSearchOptionPicker(
                     Icon(
                         imageVector = Icons.Default.PhotoCamera,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = OnDarkTextPrimary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -735,9 +735,9 @@ private fun VisualSearchResultWindow(
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                         ) {
-                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = OnDarkTextPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Add to Library", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Add to Library", color = OnDarkTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
 
                         DropdownMenu(

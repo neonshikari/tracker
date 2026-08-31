@@ -192,7 +192,7 @@ fun DetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = OnDarkTextPrimary
                         )
                     }
 
@@ -345,6 +345,10 @@ fun DetailScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 // 2. HUD INFO ROW (REPLACED OUTSIDE POSTER FOR OPTIMAL UX & CLEAR VISIBILITY)
+                                val isPageMediaInLibrary = remember(allMedia, pageMedia.id) {
+                                    allMedia.any { it.id == pageMedia.id }
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -377,19 +381,39 @@ fun DetailScreen(
                                         }
                                     }
 
-                                    // Status Tag
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = pageMedia.status.color.copy(alpha = 0.2f),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.status.color)
-                                    ) {
-                                        Text(
-                                            text = pageMedia.status.displayName.uppercase(),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = pageMedia.status.color,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
+                                    // Status Tag (Clickable Dropdown)
+                                    Box {
+                                        var cardStatusExpanded by remember { mutableStateOf(false) }
+                                        Surface(
+                                            onClick = { if (isPageMediaInLibrary) cardStatusExpanded = true },
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = pageMedia.status.color.copy(alpha = 0.2f),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.status.color)
+                                        ) {
+                                            Text(
+                                                text = pageMedia.status.displayName.uppercase(),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = pageMedia.status.color,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+
+                                        DropdownMenu(
+                                            expanded = cardStatusExpanded,
+                                            onDismissRequest = { cardStatusExpanded = false },
+                                            modifier = Modifier.background(DarkSurfaceVariant)
+                                        ) {
+                                            MediaStatus.entries.forEach { status ->
+                                                DropdownMenuItem(
+                                                    text = { Text(status.displayName, color = status.color) },
+                                                    onClick = {
+                                                        viewModel.updateStatus(pageMedia.id, status)
+                                                        cardStatusExpanded = false
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
 
@@ -400,7 +424,7 @@ fun DetailScreen(
                                     text = pageMedia.title,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
+                                    color = OnDarkTextPrimary,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
@@ -418,10 +442,6 @@ fun DetailScreen(
                                 }
 
                                 Spacer(modifier = Modifier.height(14.dp))
-
-                                val isPageMediaInLibrary = remember(allMedia, pageMedia.id) {
-                                    allMedia.any { it.id == pageMedia.id }
-                                }
 
                                 if (!isPageMediaInLibrary) {
                                     Button(
@@ -450,20 +470,22 @@ fun DetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
 
-                                // 4. SUBTLE ACTION BUTTON TO REVEAL FULL MAIN INFO & TRACKING
-                                TextButton(
+                                // 4. ACTION BUTTON TO REVEAL FULL MAIN INFO & TRACKING
+                                Button(
                                     onClick = { showVaultInfoSheet = true },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(42.dp)
-                                        .background(DarkSurfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                                        .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp))
+                                        .height(48.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = currentMedia.category.color,
+                                        contentColor = Color.White
+                                    )
                                 ) {
                                     Text(
-                                        text = "View details & tracker",
-                                        color = OnDarkTextSecondary,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
+                                        text = "View details",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
                                     )
                                 }
                             }
@@ -817,7 +839,7 @@ fun DetailScreen(
                                 color = OnDarkTextMuted
                             )
                             Text(
-                                text = "${currentMedia.timesWatched} Completed Cycles",
+                                text = "${currentMedia.timesWatched}x ${currentMedia.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = CyanPrimary
@@ -831,7 +853,7 @@ fun DetailScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "+1 CYCLE", color = CyanPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "+1 ${currentMedia.category.getActionLabel().uppercase()}", color = CyanPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -847,7 +869,7 @@ fun DetailScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "PERSONAL VAULT NOTES",
+                            text = "PERSONAL NOTES",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnDarkTextMuted

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +46,7 @@ import com.example.ui.components.ImportExportDialog
 import com.example.ui.components.MediaCard
 import com.example.ui.components.StatusFilterRow
 import com.example.ui.components.VisualSearchDialog
+import com.example.ui.components.SettingsDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
@@ -71,6 +73,7 @@ fun HomeScreen(
     var showSearchBar by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }
     var showImportExportDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     var showVisualSearchDialog by remember { mutableStateOf(false) }
     var importExportTargetCategory by remember { mutableStateOf<MediaType?>(null) }
 
@@ -91,19 +94,12 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(
-                            text = "MEDIA VAULT",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = OnDarkTextMuted,
-                            letterSpacing = 2.5.sp
-                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "tracker",
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.ExtraLight,
-                                color = Color.White,
+                                color = OnDarkTextPrimary,
                                 letterSpacing = (-1).sp
                             )
                             Text(
@@ -164,8 +160,8 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.SwapVert,
-                                contentDescription = "CSV Data Hub",
-                                tint = PurplePrimary,
+                                contentDescription = "Import/Export",
+                                tint = OnDarkTextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -181,6 +177,22 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Default.BarChart,
                                 contentDescription = "Analytics",
+                                tint = OnDarkTextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showSettingsDialog = true },
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, DarkCardBorder, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Settings",
                                 tint = OnDarkTextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -214,22 +226,6 @@ fun HomeScreen(
                                 )
                             }
                         }
-
-                        Button(
-                            onClick = onNavigateToSearch,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
                     }
                 }
 
@@ -255,14 +251,13 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onOpenAddCustomDialog,
+            ExtendedFloatingActionButton(
+                onClick = onNavigateToSearch,
                 containerColor = PurplePrimary,
                 contentColor = Color.Black,
-                shape = CircleShape
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add custom media")
-            }
+                icon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                text = { Text("Search", fontWeight = FontWeight.Bold) }
+            )
         },
         containerColor = DarkBackground
     ) { innerPadding ->
@@ -270,7 +265,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 80.dp)
+            contentPadding = PaddingValues(bottom = 120.dp)
         ) {
             // Quick Stat Overview Header
             item {
@@ -364,10 +359,12 @@ fun HomeScreen(
                         onCategorySelected = { viewModel.selectCategory(it) }
                     )
 
-                    StatusFilterRow(
-                        selectedStatus = selectedStatus,
-                        onStatusSelected = { viewModel.selectStatus(it) }
-                    )
+                    if (selectedCategory != null) {
+                        StatusFilterRow(
+                            selectedStatus = selectedStatus,
+                            onStatusSelected = { viewModel.selectStatus(it) }
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(4.dp))
 
@@ -410,13 +407,6 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Button(
-                                    onClick = onNavigateToSearch,
-                                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                                ) {
-                                    Text("Search & Add Media", color = Color.Black, fontWeight = FontWeight.Bold)
-                                }
-
                                 OutlinedButton(
                                     onClick = {
                                         importExportTargetCategory = selectedCategory
@@ -426,7 +416,7 @@ fun HomeScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkSurface)
                                 ) {
                                     Text(
-                                        text = if (selectedCategory != null) "Import ${selectedCategory?.displayName} CSV" else "Import CSV",
+                                        text = "Import",
                                         color = OnDarkTextSecondary
                                     )
                                 }
@@ -462,6 +452,12 @@ fun HomeScreen(
             viewModel = viewModel,
             initialTargetCategory = importExportTargetCategory,
             onDismiss = { showImportExportDialog = false }
+        )
+    }
+
+    if (showSettingsDialog) {
+        SettingsDialog(
+            onDismiss = { showSettingsDialog = false }
         )
     }
 
@@ -631,7 +627,7 @@ fun InProgressCarouselCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (media.timesWatched > 0) "${media.timesWatched}x watched" else "Watching",
+                            text = if (media.timesWatched > 0) "${media.timesWatched}x ${media.category.getTimesConsumedVerb()}" else "${media.category.getActionLabel()}ing",
                             fontSize = 11.sp,
                             color = media.category.color,
                             fontWeight = FontWeight.Medium

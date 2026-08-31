@@ -111,7 +111,7 @@ fun AuthDialog(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = if (currentUser != null) "ACCOUNT VAULT" else if (isRegisterMode) "CREATE ACCOUNT" else "SIGN IN",
+                            text = if (currentUser != null) "ACCOUNT DETAILS" else if (isRegisterMode) "CREATE ACCOUNT" else "SIGN IN",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnDarkTextPrimary,
@@ -240,7 +240,7 @@ fun AuthDialog(
                                                 color = PurplePrimary
                                             )
                                             Text(
-                                                text = "Total Vault",
+                                                text = "Total Items",
                                                 fontSize = 10.sp,
                                                 color = OnDarkTextMuted
                                             )
@@ -328,7 +328,7 @@ fun AuthDialog(
                                         shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Save Changes", color = Color.White)
+                                        Text("Save Changes", color = OnDarkTextPrimary)
                                     }
                                 }
                             }
@@ -551,7 +551,7 @@ fun AuthDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Create Account & Save to DB", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Create Account & Save to DB", fontWeight = FontWeight.Bold, color = OnDarkTextPrimary)
                             }
                         } else {
                             // SIGN IN FORM
@@ -596,7 +596,7 @@ fun AuthDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Sign In", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Sign In", fontWeight = FontWeight.Bold, color = OnDarkTextPrimary)
                             }
 
                             // Quick Demo Sign in button

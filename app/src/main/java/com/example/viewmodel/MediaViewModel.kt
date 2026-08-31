@@ -131,6 +131,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectCategory(category: MediaType?) {
         selectedCategory.value = category
+        if (category == null) {
+            selectedStatus.value = null
+        }
     }
 
     fun selectStatus(status: MediaStatus?) {

@@ -22,7 +22,7 @@ class AuthRepository(private val userDao: UserDao) {
                 passwordHash = "password123",
                 fullName = "Alex Mercer",
                 avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop",
-                bio = "Curator & Vault Collector. Lover of sci-fi cinema & dark RPGs."
+                bio = "Curator & Media Collector. Lover of sci-fi cinema & dark RPGs."
             )
             userDao.insertUser(defaultUser)
         }

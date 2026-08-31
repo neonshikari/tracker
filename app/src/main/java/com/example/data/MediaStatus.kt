@@ -8,7 +8,7 @@ enum class MediaStatus(
     val color: Color
 ) {
     IN_PROGRESS("In Progress", StatusInProgress),
-    PLAN_TO_WATCH("Wishlist", StatusPlanToWatch),
+    PLAN_TO_WATCH("Planning", StatusPlanToWatch),
     COMPLETED("Completed", StatusCompleted),
     ON_HOLD("On Hold", StatusOnHold),
     DROPPED("Dropped", StatusDropped),

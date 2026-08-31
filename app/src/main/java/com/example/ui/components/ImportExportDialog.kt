@@ -60,17 +60,23 @@ fun ImportExportDialog(
     val coroutineScope = rememberCoroutineScope()
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
 
-    var selectedTab by remember { mutableIntStateOf(if (initialTargetCategory != null) 1 else 0) } // 0 = Export Whole Library, 1 = Import by Category
+    var selectedTab by remember { mutableIntStateOf(if (initialTargetCategory != null) 1 else 0) } // 0 = Export, 1 = Import
     var selectedImportCategory by remember { mutableStateOf<MediaType?>(initialTargetCategory) }
+    var selectedExportCategory by remember { mutableStateOf<MediaType?>(null) }
     var importCsvText by remember { mutableStateOf("") }
-    var showExportPreview by remember { mutableStateOf(false) }
     var isImporting by remember { mutableStateOf(false) }
     var lastImportResult by remember { mutableStateOf<CsvParseResult?>(null) }
     var importStatusMessage by remember { mutableStateOf<String?>(null) }
 
-    // Exported full library CSV string
-    val fullExportCsv = remember(allMedia) {
-        CsvHelper.exportToCsv(allMedia)
+    // Filtered media for export
+    val exportMedia = remember(allMedia, selectedExportCategory) {
+        if (selectedExportCategory == null) allMedia
+        else allMedia.filter { it.category == selectedExportCategory }
+    }
+
+    // Exported CSV string
+    val exportCsv = remember(exportMedia) {
+        CsvHelper.exportToCsv(exportMedia)
     }
 
     // Live preview of parsed items from import text
@@ -82,16 +88,17 @@ fun ImportExportDialog(
         }
     }
 
-    // File saver launcher for Export Whole Library (.csv)
+    // File saver launcher for Export (.csv)
     val exportFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri: Uri? ->
         if (uri != null) {
             try {
                 context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.write(fullExportCsv.toByteArray(Charsets.UTF_8))
+                    outputStream.write(exportCsv.toByteArray(Charsets.UTF_8))
                 }
-                Toast.makeText(context, "Full library exported (${allMedia.size} items) to CSV!", Toast.LENGTH_LONG).show()
+                val label = selectedExportCategory?.displayName ?: "Full library"
+                Toast.makeText(context, "$label exported (${exportMedia.size} items) to CSV!", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(context, "Failed to save CSV: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
@@ -162,10 +169,10 @@ fun ImportExportDialog(
 
                         Column {
                             Text(
-                                text = "CSV Data Hub",
+                                text = "Import/Export",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = OnDarkTextPrimary
                             )
                             Text(
                                 text = "Export whole library or import categories",
@@ -202,7 +209,7 @@ fun ImportExportDialog(
                         .padding(4.dp)
                 ) {
                     TabButton(
-                        title = "Export Whole Library",
+                        title = "Export",
                         icon = Icons.Default.FileDownload,
                         selected = selectedTab == 0,
                         modifier = Modifier.weight(1f),
@@ -210,7 +217,7 @@ fun ImportExportDialog(
                     )
 
                     TabButton(
-                        title = "Import by Category",
+                        title = "Import",
                         icon = Icons.Default.FileUpload,
                         selected = selectedTab == 1,
                         modifier = Modifier.weight(1f),
@@ -223,35 +230,37 @@ fun ImportExportDialog(
                 // Tab Content
                 Box(modifier = Modifier.weight(1f)) {
                     if (selectedTab == 0) {
-                        // TAB 0: EXPORT WHOLE LIBRARY
-                        ExportWholeLibraryTab(
-                            allMediaCount = allMedia.size,
-                            allMedia = allMedia,
-                            fullExportCsv = fullExportCsv,
-                            showExportPreview = showExportPreview,
-                            onTogglePreview = { showExportPreview = !showExportPreview },
+                        // TAB 0: EXPORT
+                        ExportTab(
+                            selectedCategory = selectedExportCategory,
+                            onSelectCategory = { selectedExportCategory = it },
+                            exportMediaCount = exportMedia.size,
+                            exportCsv = exportCsv,
                             onSaveToFile = {
-                                exportFileLauncher.launch("media_vault_all_library_${System.currentTimeMillis()}.csv")
+                                val name = selectedExportCategory?.name?.lowercase() ?: "all_library"
+                                exportFileLauncher.launch("media_tracker_${name}_${System.currentTimeMillis()}.csv")
                             },
                             onShareCsv = {
                                 val sendIntent = Intent().apply {
                                     action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TEXT, fullExportCsv)
-                                    putExtra(Intent.EXTRA_TITLE, "Media Vault Backup (${allMedia.size} items).csv")
+                                    putExtra(Intent.EXTRA_TEXT, exportCsv)
+                                    val label = selectedExportCategory?.displayName ?: "Full Library"
+                                    putExtra(Intent.EXTRA_TITLE, "Media Tracker Backup ($label - ${exportMedia.size} items).csv")
                                     type = "text/csv"
                                 }
-                                val shareIntent = Intent.createChooser(sendIntent, "Export Full Library CSV")
+                                val shareIntent = Intent.createChooser(sendIntent, "Export CSV")
                                 context.startActivity(shareIntent)
                             },
                             onCopyToClipboard = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("Media Vault CSV", fullExportCsv)
+                                val clip = ClipData.newPlainText("Media Tracker CSV", exportCsv)
                                 clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "Full Library CSV copied to clipboard (${allMedia.size} items)!", Toast.LENGTH_SHORT).show()
+                                val label = selectedExportCategory?.displayName ?: "Full Library"
+                                Toast.makeText(context, "$label CSV copied to clipboard (${exportMedia.size} items)!", Toast.LENGTH_SHORT).show()
                             }
                         )
                     } else {
-                        // TAB 1: IMPORT BY CATEGORY
+                        // TAB 1: IMPORT
                         ImportByCategoryTab(
                             selectedCategory = selectedImportCategory,
                             onSelectCategory = { selectedImportCategory = it },
@@ -267,12 +276,6 @@ fun ImportExportDialog(
                             isImporting = isImporting,
                             onSelectFile = {
                                 importFileLauncher.launch("text/*")
-                            },
-                            onLoadSample = {
-                                val sample = CsvHelper.getSampleCsvForCategory(selectedImportCategory)
-                                importCsvText = sample
-                                lastImportResult = null
-                                importStatusMessage = "Loaded sample CSV format for ${selectedImportCategory?.displayName ?: "All Categories"}"
                             },
                             onClearText = {
                                 importCsvText = ""
@@ -346,12 +349,11 @@ private fun TabButton(
 }
 
 @Composable
-private fun ExportWholeLibraryTab(
-    allMediaCount: Int,
-    allMedia: List<com.example.data.MediaItem>,
-    fullExportCsv: String,
-    showExportPreview: Boolean,
-    onTogglePreview: () -> Unit,
+private fun ExportTab(
+    selectedCategory: MediaType?,
+    onSelectCategory: (MediaType?) -> Unit,
+    exportMediaCount: Int,
+    exportCsv: String,
     onSaveToFile: () -> Unit,
     onShareCsv: () -> Unit,
     onCopyToClipboard: () -> Unit
@@ -363,6 +365,72 @@ private fun ExportWholeLibraryTab(
             .fillMaxSize()
             .verticalScroll(scrollState)
     ) {
+        // Step 1: Category Selector
+        Text(
+            text = "1. CHOOSE SOURCE CATEGORY",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = PurplePrimary,
+            letterSpacing = 1.2.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // "All" chip
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { onSelectCategory(null) },
+                label = { Text("All", fontSize = 12.sp) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = PurplePrimary,
+                    selectedLabelColor = Color.Black,
+                    containerColor = DarkBackground,
+                    labelColor = OnDarkTextSecondary
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    borderColor = if (selectedCategory == null) PurplePrimary else DarkCardBorder,
+                    enabled = true,
+                    selected = selectedCategory == null
+                )
+            )
+
+            MediaType.entries.forEach { type ->
+                val isSelected = selectedCategory == type
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectCategory(type) },
+                    label = { Text(type.displayName, fontSize = 12.sp) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = type.getIcon(),
+                            contentDescription = null,
+                            tint = if (isSelected) Color.Black else type.color,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = type.color,
+                        selectedLabelColor = Color.Black,
+                        containerColor = DarkBackground,
+                        labelColor = OnDarkTextSecondary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        borderColor = if (isSelected) type.color else DarkCardBorder,
+                        enabled = true,
+                        selected = isSelected
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
         // Overview Summary Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -378,67 +446,18 @@ private fun ExportWholeLibraryTab(
                 ) {
                     Column {
                         Text(
-                            text = "ENTIRE LIBRARY BACKUP",
+                            text = "DATA TO EXPORT",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PurplePrimary,
                             letterSpacing = 1.5.sp
                         )
                         Text(
-                            text = "$allMediaCount items total",
+                            text = "$exportMediaCount items selected",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = OnDarkTextPrimary
                         )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF10B981).copy(alpha = 0.15f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "Single CSV",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF10B981)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Breakdown per category
-                Text(
-                    text = "Includes all categories:",
-                    fontSize = 11.sp,
-                    color = OnDarkTextMuted
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    MediaType.entries.forEach { type ->
-                        val count = allMedia.count { it.category == type }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(type.color.copy(alpha = 0.15f))
-                                .border(1.dp, type.color.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "${type.displayName}: $count",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = type.color
-                            )
-                        }
                     }
                 }
             }
@@ -462,7 +481,7 @@ private fun ExportWholeLibraryTab(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Export & Save CSV File (.csv)",
+                text = "Export",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = Color.Black
@@ -491,7 +510,7 @@ private fun ExportWholeLibraryTab(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Share CSV", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Share CSV", color = OnDarkTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(
@@ -509,64 +528,7 @@ private fun ExportWholeLibraryTab(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Copy CSV", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Preview Section
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .clickable { onTogglePreview() }
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Description,
-                    contentDescription = null,
-                    tint = OnDarkTextSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = if (showExportPreview) "Hide CSV Raw Output" else "Preview Raw CSV Output",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = OnDarkTextSecondary
-                )
-            }
-            Icon(
-                imageVector = if (showExportPreview) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = OnDarkTextSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        AnimatedVisibility(visible = showExportPreview) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF0F0B18))
-                    .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp))
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = fullExportCsv.take(2000) + if (fullExportCsv.length > 2000) "\n... [${fullExportCsv.length - 2000} more characters]" else "",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    color = OnDarkTextSecondary,
-                    lineHeight = 14.sp
-                )
+                Text("Copy CSV", color = OnDarkTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -584,7 +546,6 @@ private fun ImportByCategoryTab(
     statusMessage: String?,
     isImporting: Boolean,
     onSelectFile: () -> Unit,
-    onLoadSample: () -> Unit,
     onClearText: () -> Unit,
     onPerformImport: () -> Unit
 ) {
@@ -612,11 +573,11 @@ private fun ImportByCategoryTab(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // "Auto / All" chip
+            // "All" chip
             FilterChip(
                 selected = selectedCategory == null,
                 onClick = { onSelectCategory(null) },
-                label = { Text("Auto / All", fontSize = 12.sp) },
+                label = { Text("All", fontSize = 12.sp) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = PurplePrimary,
                     selectedLabelColor = Color.Black,
@@ -695,30 +656,7 @@ private fun ImportByCategoryTab(
                     text = "Pick .CSV File",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-
-            OutlinedButton(
-                onClick = onLoadSample,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkBackground),
-                contentPadding = PaddingValues(vertical = 10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AutoFixHigh,
-                    contentDescription = null,
-                    tint = VioletSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Load Sample",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = OnDarkTextPrimary
                 )
             }
 
@@ -740,38 +678,6 @@ private fun ImportByCategoryTab(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // CSV Text Input Area
-        OutlinedTextField(
-            value = csvText,
-            onValueChange = onCsvTextChange,
-            placeholder = {
-                Text(
-                    text = "Paste ${selectedCategory?.displayName ?: "any category"} CSV here (e.g. title,creator,status,rating,progress...)",
-                    fontSize = 11.sp,
-                    color = OnDarkTextMuted,
-                    fontFamily = FontFamily.Monospace
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp),
-            shape = RoundedCornerShape(12.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                color = Color.White,
-                lineHeight = 15.sp
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = DarkBackground,
-                unfocusedContainerColor = DarkBackground,
-                focusedBorderColor = PurplePrimary,
-                unfocusedBorderColor = DarkCardBorder
-            )
-        )
 
         // Live Parsing Feedback Card
         if (liveParsedResult != null && liveParsedResult.items.isNotEmpty()) {
@@ -844,7 +750,7 @@ private fun ImportByCategoryTab(
                 Text(
                     text = statusMessage,
                     fontSize = 12.sp,
-                    color = Color.White,
+                    color = OnDarkTextPrimary,
                     fontWeight = FontWeight.Medium
                 )
             }

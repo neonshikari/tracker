@@ -1,15 +1,14 @@
 package com.example.data
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.TvOff
-import androidx.compose.material.icons.filled.VideogameAsset
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.ui.theme.*
@@ -55,9 +54,9 @@ enum class MediaType(
             TV_SHOW -> Icons.Default.Tv
             GAME -> Icons.Default.SportsEsports
             BOOK -> Icons.Default.Book
-            COMIC -> Icons.AutoMirrored.Filled.MenuBook
-            MANGA -> Icons.AutoMirrored.Filled.MenuBook
-            ANIME -> Icons.Outlined.AutoAwesome
+            COMIC -> Icons.Default.Collections
+            MANGA -> Icons.Default.AutoStories
+            ANIME -> Icons.Default.MovieFilter
             MUSIC -> Icons.Default.Album
         }
     }

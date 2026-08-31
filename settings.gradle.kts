@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Media Tracker"
+rootProject.name = "Tracker"
 
 include(":app")

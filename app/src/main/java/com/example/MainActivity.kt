@@ -23,9 +23,12 @@ import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.MediaTrackerTheme
 import com.example.viewmodel.MediaViewModel
 
+import com.example.ui.theme.ThemeManager
+
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    ThemeManager.init(this)
     enableEdgeToEdge()
     setContent {
       MediaTrackerTheme {

@@ -37,8 +37,6 @@ fun StatsScreen(
 ) {
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val favorites by viewModel.favoriteMedia.collectAsStateWithLifecycle()
-    var showImportExportDialog by remember { mutableStateOf(false) }
-    var importExportInitialCategory by remember { mutableStateOf<MediaType?>(null) }
 
     val totalItems = allMedia.size
     val completedCount = allMedia.count { it.status == MediaStatus.COMPLETED }
@@ -78,25 +76,6 @@ fun StatsScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = OnDarkTextPrimary
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        importExportInitialCategory = null
-                        showImportExportDialog = true
-                    },
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(DarkSurface)
-                        .border(1.dp, DarkCardBorder, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapVert,
-                        contentDescription = "CSV Data Hub",
-                        tint = PurplePrimary,
-                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -186,7 +165,7 @@ fun StatsScreen(
                 )
 
                 MetricCard(
-                    label = "Wishlist Items",
+                    label = "Planning Items",
                     value = "$wishlistCount",
                     accentColor = StatusPlanToWatch,
                     modifier = Modifier.weight(1f)
@@ -298,110 +277,8 @@ fun StatsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Data & Backup Hub Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, PurplePrimary.copy(alpha = 0.3f), RoundedCornerShape(16.dp)),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "CSV Data Management",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "Backup whole library or import category files",
-                                fontSize = 12.sp,
-                                color = OnDarkTextMuted
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(PurplePrimary.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SwapVert,
-                                contentDescription = null,
-                                tint = PurplePrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                importExportInitialCategory = null
-                                showImportExportDialog = true
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
-                            contentPadding = PaddingValues(vertical = 10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FileDownload,
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Export All", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                importExportInitialCategory = null
-                                showImportExportDialog = true
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkBackground),
-                            contentPadding = PaddingValues(vertical = 10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FileUpload,
-                                contentDescription = null,
-                                tint = VioletSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Import CSV", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(30.dp))
         }
-    }
-
-    if (showImportExportDialog) {
-        ImportExportDialog(
-            viewModel = viewModel,
-            initialTargetCategory = importExportInitialCategory,
-            onDismiss = { showImportExportDialog = false }
-        )
     }
 }
 

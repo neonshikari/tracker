@@ -41,7 +41,6 @@ fun SortControlRow(
     onToggleDirection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var expandedMenu by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -49,121 +48,22 @@ fun SortControlRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Sort,
-                    contentDescription = "Sort library",
-                    tint = PurplePrimary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "SORT BY",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = OnDarkTextMuted,
-                    letterSpacing = 1.5.sp
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                // Dropdown Chip Selector
-                Box {
-                    Surface(
-                        onClick = { expandedMenu = true },
-                        shape = RoundedCornerShape(16.dp),
-                        color = DarkSurface,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, PurplePrimary.copy(alpha = 0.5f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = selectedSortOption.displayName,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = expandedMenu,
-                        onDismissRequest = { expandedMenu = false },
-                        modifier = Modifier
-                            .background(DarkSurface)
-                            .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp))
-                    ) {
-                        SortOption.entries.forEach { option ->
-                            val isSelected = option == selectedSortOption
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = option.displayName,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) PurplePrimary else OnDarkTextPrimary
-                                        )
-                                        if (isSelected) {
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = PurplePrimary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    onSortOptionSelected(option)
-                                    expandedMenu = false
-                                },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Sort Direction Toggle Button
-                IconButton(
-                    onClick = onToggleDirection,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(DarkSurfaceVariant)
-                        .border(1.dp, DarkCardBorder, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = if (sortDirection == SortDirection.DESCENDING) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                        contentDescription = "Toggle sort direction (${sortDirection.name})",
-                        tint = PurplePrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Text(
-                    text = selectedSortOption.getSortLabel(sortDirection),
-                    fontSize = 10.sp,
-                    color = OnDarkTextMuted,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Sort,
+                contentDescription = "Sort library",
+                tint = PurplePrimary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "SORT BY",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = OnDarkTextMuted,
+                letterSpacing = 1.5.sp
+            )
         }
 
         // Horizontal Quick Chips for Sort Options

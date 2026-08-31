@@ -193,7 +193,7 @@ fun SearchScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                     ) {
-                        Text("Scan", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Scan", fontSize = 12.sp, color = OnDarkTextPrimary, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -459,9 +459,9 @@ fun SearchResultCard(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = OnDarkTextPrimary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Track", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Track", color = OnDarkTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     DropdownMenu(

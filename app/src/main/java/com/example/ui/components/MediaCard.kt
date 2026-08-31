@@ -464,7 +464,7 @@ fun MediaCard(
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = if (media.timesWatched > 0) "${media.timesWatched}x watched" else "0x watched",
+                                    text = if (media.timesWatched > 0) "${media.timesWatched}x ${media.category.getTimesConsumedVerb()}" else "0x ${media.category.getTimesConsumedVerb()}",
                                     fontSize = 11.sp,
                                     color = if (media.timesWatched > 0) OnDarkTextPrimary else OnDarkTextSecondary,
                                     fontWeight = if (media.timesWatched > 0) FontWeight.SemiBold else FontWeight.Normal
@@ -489,7 +489,7 @@ fun MediaCard(
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
-                                        text = if (media.timesWatched > 0) "+1 Watch" else "+ Watched",
+                                        text = if (media.timesWatched > 0) "+1 ${media.category.getActionLabel()}" else "+ ${media.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }}",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = media.category.color
