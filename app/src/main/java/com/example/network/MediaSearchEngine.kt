@@ -32,8 +32,8 @@ class MediaSearchEngine {
     )
 
     // Primary ComicVine API keys for Comic search
-    private val comicVineApiKeys = listOf(
-        "43321bd8db1a3bd665ad5646f902dc3a73c0ae06"
+    private val comicVineApiKeys = listOfNotNull(
+        com.example.BuildConfig.COMICVINE_API_KEY.takeIf { it.isNotBlank() }
     )
 
     // IGDB / Twitch API Credentials (optional Twitch Client ID & Secret for custom IGDB access)
