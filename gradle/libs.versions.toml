@@ -1,4 +1,5 @@
 [versions]
+jbcrypt = "0.4"
 agp = "9.1.1"
 coreKtx = "1.19.0"
 junit = "4.13.2"
@@ -44,6 +45,7 @@ googleid = "1.1.1"
 mlkitTextRecognition = "16.0.1"
 
 [libraries]
+jbcrypt = { group = "org.mindrot", name = "jbcrypt", version.ref = "jbcrypt" }
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
