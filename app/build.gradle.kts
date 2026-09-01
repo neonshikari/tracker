@@ -119,6 +119,7 @@ dependencies {
   implementation(libs.mlkit.text.recognition)
   // implementation(libs.play.services.location)
   implementation(libs.retrofit)
+  implementation(libs.jbcrypt)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
