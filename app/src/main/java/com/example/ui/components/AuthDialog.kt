@@ -598,25 +598,6 @@ fun AuthDialog(
                             ) {
                                 Text("Sign In", fontWeight = FontWeight.Bold, color = OnDarkTextPrimary)
                             }
-
-                            // Quick Demo Sign in button
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.login("alex_tracker", "password123") {}
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OnDarkTextSecondary)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Bolt,
-                                    contentDescription = null,
-                                    tint = AmberTertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Quick Sign In as Alex (Demo Account)", fontSize = 12.sp)
-                            }
                         }
                     }
                 }

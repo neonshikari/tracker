@@ -470,7 +470,7 @@ fun MediaCard(
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
-                                        text = if (media.timesWatched > 0) "+1 ${media.category.getActionLabel()}" else "+ ${media.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }}",
+                                        text = if (media.timesWatched > 0) "+1 ${media.category.getActionLabel()}" else "+ ${media.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.ROOT) else it.toString() }}",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = media.category.color
