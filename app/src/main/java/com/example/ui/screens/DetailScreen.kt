@@ -841,7 +841,7 @@ fun DetailScreen(
                                 color = OnDarkTextMuted
                             )
                             Text(
-                                text = "${currentMedia.timesWatched}x ${currentMedia.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }}",
+                                text = "${currentMedia.timesWatched}x ${currentMedia.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.ROOT) else it.toString() }}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = CyanPrimary
