@@ -24,12 +24,7 @@ class MediaSearchEngine {
     )
 
     // Primary OMDb API keys for Movie & Cinema search
-    private val omdbApiKeys = listOf(
-        "trilogy",
-        "b78e24e1",
-        "5e68340d",
-        "2d34e6d7"
-    )
+    private val omdbApiKeys = com.example.BuildConfig.OMDB_API_KEYS.split(",")
 
     // Primary ComicVine API keys for Comic search
     private val comicVineApiKeys = listOf(

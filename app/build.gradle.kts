@@ -21,6 +21,9 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Default fallback in case the environment variable or .env property is not provided
+    buildConfigField("String", "OMDB_API_KEYS", "\"trilogy,b78e24e1,5e68340d,2d34e6d7\"")
   }
 
   signingConfigs {
