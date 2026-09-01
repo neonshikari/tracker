@@ -41,11 +41,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         currentUser = authRepository.currentUser
         allUsers = authRepository.allUsers
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-        // Initialize default user
-        viewModelScope.launch {
-            authRepository.initDefaultAccountIfEmpty()
-        }
     }
 
     val allMedia: StateFlow<List<MediaItem>> = repository.allMedia
