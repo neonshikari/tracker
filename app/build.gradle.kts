@@ -21,6 +21,10 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Explicitly fallback to an empty string if Secrets Gradle plugin doesn't resolve it properly (e.g. from CI env block where .env is empty)
+    val defaultApiKey = "\"\""
+    buildConfigField("String", "COMICVINE_API_KEY", System.getenv("COMICVINE_API_KEY")?.let { "\"$it\"" } ?: defaultApiKey)
   }
 
   signingConfigs {
