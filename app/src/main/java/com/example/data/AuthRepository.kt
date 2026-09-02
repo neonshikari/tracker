@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mindrot.jbcrypt.BCrypt
 
 class AuthRepository(private val userDao: UserDao) {
 
@@ -16,10 +17,12 @@ class AuthRepository(private val userDao: UserDao) {
         val defaultUsername = "alex_tracker"
         var defaultUser = userDao.getUserByUsername(defaultUsername)
         if (defaultUser == null) {
+            // Securely hash default user's password using bcrypt
+            val hashedPassword = BCrypt.hashpw("password123", BCrypt.gensalt())
             defaultUser = User(
                 username = defaultUsername,
                 email = "alex@mediatrak.io",
-                passwordHash = "password123",
+                passwordHash = hashedPassword,
                 fullName = "Alex Mercer",
                 avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop",
                 bio = "Curator & Media Collector. Lover of sci-fi cinema & dark RPGs."
@@ -60,10 +63,12 @@ class AuthRepository(private val userDao: UserDao) {
             return Result.failure(IllegalArgumentException("An account with email '$trimmedEmail' already exists."))
         }
 
+        // Securely hash the user's password using bcrypt before storage
+        val hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt())
         val newUser = User(
             username = trimmedUsername,
             email = trimmedEmail,
-            passwordHash = password, // Local stored password
+            passwordHash = hashedPassword,
             fullName = if (fullName.isBlank()) trimmedUsername else fullName,
             avatarUrl = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=500&auto=format&fit=crop"
         )
@@ -85,7 +90,8 @@ class AuthRepository(private val userDao: UserDao) {
             return Result.failure(IllegalArgumentException("Account not found. Please check your username/email."))
         }
 
-        if (user.passwordHash != password) {
+        // Verify the provided password against the stored bcrypt hash
+        if (!BCrypt.checkpw(password, user.passwordHash)) {
             return Result.failure(IllegalArgumentException("Incorrect password. Please try again."))
         }
 
