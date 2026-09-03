@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -597,25 +596,6 @@ fun AuthDialog(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Sign In", fontWeight = FontWeight.Bold, color = OnDarkTextPrimary)
-                            }
-
-                            // Quick Demo Sign in button
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.login("alex_tracker", "password123") {}
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OnDarkTextSecondary)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Bolt,
-                                    contentDescription = null,
-                                    tint = AmberTertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Quick Sign In as Alex (Demo Account)", fontSize = 12.sp)
                             }
                         }
                     }

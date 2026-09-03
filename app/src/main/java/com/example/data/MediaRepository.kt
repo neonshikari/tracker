@@ -2,7 +2,6 @@ package com.example.data
 
 import com.example.network.MediaSearchEngine
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
 
 class MediaRepository(private val mediaDao: MediaDao) {
 
