@@ -111,7 +111,7 @@ object CsvHelper {
      */
     fun parseCsv(csvContent: String, targetCategory: MediaType? = null): CsvParseResult {
         if (csvContent.isBlank()) {
-            return CsvParseResult(emptyList(), 0, 0, 0, "CSV content is empty.")
+            return CsvParseResult(emptyList(), 0, 0, 0, "CSV file is empty.")
         }
 
         val rows = parseCsvRows(csvContent)
