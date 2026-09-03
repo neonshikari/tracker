@@ -8,42 +8,42 @@ class ConvertersTest {
     private val converters = Converters()
 
     @Test
-    fun `toMediaType handles valid values`() {
+    fun toMediaType_validInput_returnsCorrectEnum() {
         assertEquals(MediaType.MOVIE, converters.toMediaType("MOVIE"))
         assertEquals(MediaType.TV_SHOW, converters.toMediaType("TV_SHOW"))
         assertEquals(MediaType.GAME, converters.toMediaType("GAME"))
     }
 
     @Test
-    fun `toMediaType handles unknown values by falling back to MOVIE`() {
-        assertEquals(MediaType.MOVIE, converters.toMediaType("UNKNOWN_VALUE"))
+    fun toMediaType_invalidInput_returnsMovieFallback() {
+        assertEquals(MediaType.MOVIE, converters.toMediaType("UNKNOWN_TYPE"))
         assertEquals(MediaType.MOVIE, converters.toMediaType(""))
     }
 
     @Test
-    fun `fromMediaType returns correct string`() {
+    fun fromMediaType_returnsStringRepresentation() {
         assertEquals("MOVIE", converters.fromMediaType(MediaType.MOVIE))
         assertEquals("TV_SHOW", converters.fromMediaType(MediaType.TV_SHOW))
         assertEquals("GAME", converters.fromMediaType(MediaType.GAME))
     }
 
     @Test
-    fun `toMediaStatus handles valid values`() {
+    fun toMediaStatus_validInput_returnsCorrectEnum() {
         assertEquals(MediaStatus.IN_PROGRESS, converters.toMediaStatus("IN_PROGRESS"))
-        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("PLAN_TO_WATCH"))
         assertEquals(MediaStatus.COMPLETED, converters.toMediaStatus("COMPLETED"))
+        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("PLAN_TO_WATCH"))
     }
 
     @Test
-    fun `toMediaStatus handles unknown values by falling back to PLAN_TO_WATCH`() {
-        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("UNKNOWN_VALUE"))
+    fun toMediaStatus_invalidInput_returnsPlanToWatchFallback() {
+        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("UNKNOWN_STATUS"))
         assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus(""))
     }
 
     @Test
-    fun `fromMediaStatus returns correct string`() {
+    fun fromMediaStatus_returnsStringRepresentation() {
         assertEquals("IN_PROGRESS", converters.fromMediaStatus(MediaStatus.IN_PROGRESS))
-        assertEquals("PLAN_TO_WATCH", converters.fromMediaStatus(MediaStatus.PLAN_TO_WATCH))
         assertEquals("COMPLETED", converters.fromMediaStatus(MediaStatus.COMPLETED))
+        assertEquals("PLAN_TO_WATCH", converters.fromMediaStatus(MediaStatus.PLAN_TO_WATCH))
     }
 }
