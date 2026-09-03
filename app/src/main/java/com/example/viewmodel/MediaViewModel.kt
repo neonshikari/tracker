@@ -646,8 +646,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
 
-        for (item in starters) {
-            repository.insertMedia(item)
-        }
+        repository.insertMediaList(starters)
     }
 }
