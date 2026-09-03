@@ -1929,8 +1929,6 @@ class MediaSearchEngine {
         return trackCount <= 1 && !lowerTitle.contains("ep")
     }
 
-    private fun isDeluxeAlbum(title: String): Boolean = false
-
     fun fetchItunesAlbumTracks(collectionId: Long): String? {
         if (collectionId <= 0L) return null
         try {
