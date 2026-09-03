@@ -1,77 +1,101 @@
 package com.example.data
 
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import org.junit.Assert.*
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
 class TvSeasonTest {
 
     @Test
-    fun `parseList with null string returns empty list`() {
-        val result = TvSeason.parseList(null)
-        assertTrue(result.isEmpty())
+    fun getWatchedCount_zeroWatched_returnsZeroAndNotCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val seasons = listOf(season1)
+
+        val result = season1.getWatchedCount(seasons, 0)
+
+        assertEquals(0, result.first)
+        assertFalse(result.second)
     }
 
     @Test
-    fun `parseList with empty string returns empty list`() {
-        val result = TvSeason.parseList("")
-        assertTrue(result.isEmpty())
+    fun getWatchedCount_partiallyWatched_returnsWatchedCountAndNotCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val seasons = listOf(season1)
+
+        val result = season1.getWatchedCount(seasons, 5)
+
+        assertEquals(5, result.first)
+        assertFalse(result.second)
     }
 
     @Test
-    fun `parseList with valid JSON array returns parsed list`() {
-        val jsonArray = JSONArray()
+    fun getWatchedCount_fullyWatched_returnsTotalCountAndCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val seasons = listOf(season1)
 
-        val season1 = JSONObject().apply {
-            put("seasonNumber", 1)
-            put("name", "Season 1")
-            put("episodeCount", 10)
-        }
-        val season2 = JSONObject().apply {
-            put("seasonNumber", 2)
-            put("name", "Season 2")
-            put("episodeCount", 12)
-        }
+        val result = season1.getWatchedCount(seasons, 10)
 
-        jsonArray.put(season1)
-        jsonArray.put(season2)
-
-        val result = TvSeason.parseList(jsonArray.toString())
-
-        assertEquals(2, result.size)
-        assertEquals(1, result[0].seasonNumber)
-        assertEquals(10, result[0].episodeCount)
-        assertEquals(2, result[1].seasonNumber)
-        assertEquals(12, result[1].episodeCount)
+        assertEquals(10, result.first)
+        assertTrue(result.second)
     }
 
     @Test
-    fun `parseList with invalid JSON string falls back to simple parsing`() {
-        // Since "invalid_json_string" is not valid JSON, it falls back to the simple string parsing.
-        // It splits by "," -> ["invalid_json_string"]
-        // Then splits by ":" -> ["invalid_json_string"]
-        // The first part "invalid_json_string" toIntOrNull returns null, so sNum = 1
-        // Since there is no second part, epCount = 10
-        val result = TvSeason.parseList("invalid_json_string")
-        assertEquals(1, result.size)
-        assertEquals(1, result[0].seasonNumber)
-        assertEquals(10, result[0].episodeCount)
+    fun getWatchedCount_multipleSeasons_previousSeasonFullyWatched() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val season2 = TvSeason(seasonNumber = 2, episodeCount = 12)
+        val seasons = listOf(season1, season2)
+
+        val result1 = season1.getWatchedCount(seasons, 15)
+        assertEquals(10, result1.first)
+        assertTrue(result1.second)
+
+        val result2 = season2.getWatchedCount(seasons, 15)
+        assertEquals(5, result2.first)
+        assertFalse(result2.second)
     }
 
     @Test
-    fun `parseList with valid simple string format parses correctly`() {
-        val result = TvSeason.parseList("1:10,2:12")
-        assertEquals(2, result.size)
-        assertEquals(1, result[0].seasonNumber)
-        assertEquals(10, result[0].episodeCount)
-        assertEquals(2, result[1].seasonNumber)
-        assertEquals(12, result[1].episodeCount)
+    fun getWatchedCount_multipleSeasons_doesNotReachCurrentSeason() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val season2 = TvSeason(seasonNumber = 2, episodeCount = 12)
+        val seasons = listOf(season1, season2)
+
+        val result2 = season2.getWatchedCount(seasons, 5)
+
+        assertEquals(0, result2.first)
+        assertFalse(result2.second)
+    }
+
+    @Test
+    fun getWatchedCount_exceedsTotalEpisodes_returnsMaxAndCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val season2 = TvSeason(seasonNumber = 2, episodeCount = 12)
+        val seasons = listOf(season1, season2)
+
+        val result2 = season2.getWatchedCount(seasons, 50)
+
+        assertEquals(12, result2.first)
+        assertTrue(result2.second)
+    }
+
+    @Test
+    fun getWatchedCount_zeroEpisodeSeason_returnsZeroAndNotCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 0)
+        val seasons = listOf(season1)
+
+        val result = season1.getWatchedCount(seasons, 5)
+
+        assertEquals(0, result.first)
+        assertFalse(result.second)
+    }
+
+    @Test
+    fun getWatchedCount_negativeWatched_returnsZeroAndNotCompleted() {
+        val season1 = TvSeason(seasonNumber = 1, episodeCount = 10)
+        val seasons = listOf(season1)
+
+        val result = season1.getWatchedCount(seasons, -5)
+
+        assertEquals(0, result.first)
+        assertFalse(result.second)
     }
 }
