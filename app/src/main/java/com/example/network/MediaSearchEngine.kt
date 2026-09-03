@@ -1,5 +1,8 @@
 package com.example.network
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.awaitAll
 import com.example.data.MediaType
 import com.example.data.SearchResultItem
 import com.example.data.TvSeason
@@ -891,15 +894,32 @@ class MediaSearchEngine {
         }
     }
 
+
     // Steam & SteamDB Games API Integration
-    private fun fetchSteamGames(encodedQuery: String, results: MutableList<SearchResultItem>) {
+    private suspend fun fetchSteamGames(encodedQuery: String, results: MutableList<SearchResultItem>) = withContext(Dispatchers.IO) {
         try {
             val urlStr = "https://store.steampowered.com/api/storesearch/?term=$encodedQuery&l=english&cc=US"
-            val jsonStr = httpGet(urlStr) ?: return
+            val jsonStr = httpGet(urlStr) ?: return@withContext
             val root = JSONObject(jsonStr)
-            val items = root.optJSONArray("items") ?: return
+            val items = root.optJSONArray("items") ?: return@withContext
 
             val maxItems = minOf(items.length(), 8)
+
+            // Prepare Deferred for concurrent fetching
+            val deferredDetails = mutableMapOf<Int, Deferred<JSONObject?>>()
+            for (i in 0 until minOf(maxItems, 2)) {
+                val item = items.getJSONObject(i)
+                val id = item.optLong("id")
+                deferredDetails[i] = async {
+                    try {
+                        val detailJson = httpGet("https://store.steampowered.com/api/appdetails?appids=$id")
+                        if (detailJson != null) JSONObject(detailJson) else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            }
+
             for (i in 0 until maxItems) {
                 val item = items.getJSONObject(i)
                 val name = item.optString("name")
@@ -917,12 +937,11 @@ class MediaSearchEngine {
                 var genreStr = "Video Game, Action"
                 var synopsis = "PC Video game available on Steam Store & SteamDB."
 
-                // For top items, fetch rich details
+                // For top items, fetch rich details concurrently
                 if (i < 2) {
                     try {
-                        val detailJson = httpGet("https://store.steampowered.com/api/appdetails?appids=$id")
-                        if (detailJson != null) {
-                            val detailRoot = JSONObject(detailJson)
+                        val detailRoot = deferredDetails[i]?.await()
+                        if (detailRoot != null) {
                             val appObj = detailRoot.optJSONObject(id.toString())
                             if (appObj?.optBoolean("success") == true) {
                                 val data = appObj.optJSONObject("data")
