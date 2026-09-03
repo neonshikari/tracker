@@ -27,8 +27,8 @@ class MediaSearchEngine {
     private val omdbApiKeys = com.example.BuildConfig.OMDB_API_KEYS.split(",")
 
     // Primary ComicVine API keys for Comic search
-    private val comicVineApiKeys = listOf(
-        "43321bd8db1a3bd665ad5646f902dc3a73c0ae06"
+    private val comicVineApiKeys = listOfNotNull(
+        com.example.BuildConfig.COMICVINE_API_KEY.takeIf { it.isNotBlank() }
     )
 
     // IGDB / Twitch API Credentials (optional Twitch Client ID & Secret for custom IGDB access)
@@ -1237,13 +1237,22 @@ class MediaSearchEngine {
         }
     }
 
+    private fun getTmdbJsonResults(urlStr: String): org.json.JSONArray? {
+        val jsonStr = httpGet(urlStr) ?: return null
+        return org.json.JSONObject(jsonStr).optJSONArray("results")
+    }
+
+    private fun parseTmdbImageUrl(path: String, width: String): String? {
+        return if (path.isNotBlank() && path != "null") {
+            "https://image.tmdb.org/t/p/$width$path"
+        } else null
+    }
+
     // TMDb Movies API Integration
     private fun fetchTmdbMovies(encodedQuery: String, results: MutableList<SearchResultItem>) {
         for (key in tmdbApiKeys) {
             val urlStr = "https://api.themoviedb.org/3/search/movie?api_key=$key&query=$encodedQuery&include_adult=false&language=en-US"
-            val jsonStr = httpGet(urlStr) ?: continue
-            val root = JSONObject(jsonStr)
-            val items = root.optJSONArray("results") ?: continue
+            val items = getTmdbJsonResults(urlStr) ?: continue
 
             for (i in 0 until minOf(items.length(), 10)) {
                 val item = items.getJSONObject(i)
@@ -1257,13 +1266,8 @@ class MediaSearchEngine {
                 val posterPath = item.optString("poster_path", "")
                 val backdropPath = item.optString("backdrop_path", "")
 
-                val posterUrl = if (posterPath.isNotBlank() && posterPath != "null") {
-                    "https://image.tmdb.org/t/p/w500$posterPath"
-                } else null
-
-                val backdropUrl = if (backdropPath.isNotBlank() && backdropPath != "null") {
-                    "https://image.tmdb.org/t/p/w780$backdropPath"
-                } else posterUrl
+                val posterUrl = parseTmdbImageUrl(posterPath, "w500")
+                val backdropUrl = parseTmdbImageUrl(backdropPath, "w780") ?: posterUrl
 
                 results.add(
                     SearchResultItem(
@@ -1289,9 +1293,7 @@ class MediaSearchEngine {
     private fun fetchTmdbTvShows(encodedQuery: String, results: MutableList<SearchResultItem>) {
         for (key in tmdbApiKeys) {
             val urlStr = "https://api.themoviedb.org/3/search/tv?api_key=$key&query=$encodedQuery&include_adult=false&language=en-US"
-            val jsonStr = httpGet(urlStr) ?: continue
-            val root = JSONObject(jsonStr)
-            val items = root.optJSONArray("results") ?: continue
+            val items = getTmdbJsonResults(urlStr) ?: continue
 
             for (i in 0 until minOf(items.length(), 10)) {
                 val item = items.getJSONObject(i)
@@ -1305,13 +1307,8 @@ class MediaSearchEngine {
                 val posterPath = item.optString("poster_path", "")
                 val backdropPath = item.optString("backdrop_path", "")
 
-                val posterUrl = if (posterPath.isNotBlank() && posterPath != "null") {
-                    "https://image.tmdb.org/t/p/w500$posterPath"
-                } else null
-
-                val backdropUrl = if (backdropPath.isNotBlank() && backdropPath != "null") {
-                    "https://image.tmdb.org/t/p/w780$backdropPath"
-                } else posterUrl
+                val posterUrl = parseTmdbImageUrl(posterPath, "w500")
+                val backdropUrl = parseTmdbImageUrl(backdropPath, "w780") ?: posterUrl
 
                 // Fetch season info for TV results if possible, or build structured seasons
                 val seasonDetails = fetchTmdbTvShowDetails(id, key)

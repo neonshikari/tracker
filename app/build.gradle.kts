@@ -22,8 +22,9 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    // Default fallback in case the environment variable or .env property is not provided
-    buildConfigField("String", "OMDB_API_KEYS", "\"trilogy,b78e24e1,5e68340d,2d34e6d7\"")
+    // Explicitly fallback to an empty string if Secrets Gradle plugin doesn't resolve it properly (e.g. from CI env block where .env is empty)
+    val defaultApiKey = "\"\""
+    buildConfigField("String", "COMICVINE_API_KEY", System.getenv("COMICVINE_API_KEY")?.let { "\"$it\"" } ?: defaultApiKey)
   }
 
   signingConfigs {
@@ -122,6 +123,7 @@ dependencies {
   implementation(libs.mlkit.text.recognition)
   // implementation(libs.play.services.location)
   implementation(libs.retrofit)
+  implementation(libs.jbcrypt)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

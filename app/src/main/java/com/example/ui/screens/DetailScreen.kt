@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
@@ -840,8 +839,9 @@ fun DetailScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = OnDarkTextMuted
                             )
+                            val timesConsumedVerb = currentMedia.category.getTimesConsumedVerb()
                             Text(
-                                text = "${currentMedia.timesWatched}x ${currentMedia.category.getTimesConsumedVerb().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }}",
+                                text = "${currentMedia.timesWatched}x ${timesConsumedVerb.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.ROOT) else it.toString() }}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = CyanPrimary
