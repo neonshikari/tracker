@@ -824,6 +824,10 @@ class MediaSearchEngine {
         return score
     }
 
+    companion object {
+        private val YEAR_REGEX = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex()
+    }
+
     // Fast & Comprehensive Wikipedia Video Games API Integration
     private fun fetchWikipediaGames(encodedQuery: String, rawQuery: String, results: MutableList<SearchResultItem>) {
         try {
@@ -855,7 +859,7 @@ class MediaSearchEngine {
                 val thumbUrl = thumbObj?.optString("source")?.ifBlank { null }
 
                 // Extract release year from text
-                val yearMatch = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex().find(extract)
+                val yearMatch = YEAR_REGEX.find(extract)
                 val releaseYear = yearMatch?.value ?: "2022"
 
                 // Extract developer if mentioned
@@ -955,7 +959,7 @@ class MediaSearchEngine {
                                     val releaseDateObj = data.optJSONObject("release_date")
                                     val dateStr = releaseDateObj?.optString("date", "")
                                     if (!dateStr.isNullOrBlank()) {
-                                        val yearMatch = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex().find(dateStr)
+                                        val yearMatch = YEAR_REGEX.find(dateStr)
                                         if (yearMatch != null) releaseYear = yearMatch.value
                                     }
 
