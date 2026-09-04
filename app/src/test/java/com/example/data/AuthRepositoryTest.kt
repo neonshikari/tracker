@@ -103,4 +103,57 @@ class AuthRepositoryTest {
         assertEquals(1, mockUserDao.users.size)
         assertEquals("testuser", authRepository.currentUser.value?.username)
     }
+
+    @Test
+    fun login_validUsername_returnsSuccess() = runTest {
+        val hashedPassword = org.mindrot.jbcrypt.BCrypt.hashpw("password123", org.mindrot.jbcrypt.BCrypt.gensalt())
+        mockUserDao.users.add(User("testuser", "test@test.com", hashedPassword, "Test User"))
+
+        val result = authRepository.login("testuser", "password123")
+
+        assertTrue(result.isSuccess)
+        val user = result.getOrNull()
+        assertEquals("testuser", user?.username)
+        assertEquals("testuser", authRepository.currentUser.value?.username)
+    }
+
+    @Test
+    fun login_validEmail_returnsSuccess() = runTest {
+        val hashedPassword = org.mindrot.jbcrypt.BCrypt.hashpw("password123", org.mindrot.jbcrypt.BCrypt.gensalt())
+        mockUserDao.users.add(User("testuser", "test@test.com", hashedPassword, "Test User"))
+
+        val result = authRepository.login("test@test.com", "password123")
+
+        assertTrue(result.isSuccess)
+        val user = result.getOrNull()
+        assertEquals("testuser", user?.username)
+        assertEquals("testuser", authRepository.currentUser.value?.username)
+    }
+
+    @Test
+    fun login_invalidUsername_returnsFailure() = runTest {
+        val result = authRepository.login("unknownuser", "password123")
+
+        assertTrue(result.isFailure)
+        assertEquals("Account not found. Please check your username/email.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun login_invalidEmail_returnsFailure() = runTest {
+        val result = authRepository.login("unknown@test.com", "password123")
+
+        assertTrue(result.isFailure)
+        assertEquals("Account not found. Please check your username/email.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun login_wrongPassword_returnsFailure() = runTest {
+        val hashedPassword = org.mindrot.jbcrypt.BCrypt.hashpw("password123", org.mindrot.jbcrypt.BCrypt.gensalt())
+        mockUserDao.users.add(User("testuser", "test@test.com", hashedPassword, "Test User"))
+
+        val result = authRepository.login("testuser", "wrongpassword")
+
+        assertTrue(result.isFailure)
+        assertEquals("Incorrect password. Please try again.", result.exceptionOrNull()?.message)
+    }
 }
