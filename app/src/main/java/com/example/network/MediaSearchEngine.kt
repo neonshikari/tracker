@@ -5,6 +5,9 @@ import com.example.data.SearchResultItem
 import com.example.data.TvSeason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -2249,7 +2252,7 @@ class MediaSearchEngine {
     }
 
     // Deezer Music Album Search Integration
-    private fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>, musicOption: com.example.data.MusicSearchOption) {
+    private suspend fun fetchDeezerAlbums(encodedQuery: String, results: MutableList<SearchResultItem>, musicOption: com.example.data.MusicSearchOption) {
         val seenIds = mutableSetOf<String>()
 
         // 1. Direct album search
@@ -2267,14 +2270,28 @@ class MediaSearchEngine {
                 val root = JSONObject(artistJsonStr)
                 val data = root.optJSONArray("data")
                 if (data != null) {
+                    val artistIds = mutableListOf<String>()
                     for (i in 0 until data.length()) {
                         val artistObj = data.getJSONObject(i)
                         val artistId = artistObj.optString("id", "")
                         if (artistId.isNotBlank()) {
-                            val discographyUrl = "https://api.deezer.com/artist/$artistId/albums?limit=25"
-                            val discJson = httpGet(discographyUrl)
-                            if (discJson != null) {
-                                parseDeezerAlbumJson(discJson, seenIds, results)
+                            artistIds.add(artistId)
+                        }
+                    }
+
+                    if (artistIds.isNotEmpty()) {
+                        coroutineScope {
+                            val deferredAlbums = artistIds.map { artistId ->
+                                async(Dispatchers.IO) {
+                                    val discographyUrl = "https://api.deezer.com/artist/$artistId/albums?limit=25"
+                                    httpGet(discographyUrl)
+                                }
+                            }
+
+                            deferredAlbums.awaitAll().forEach { discJson ->
+                                if (discJson != null) {
+                                    parseDeezerAlbumJson(discJson, seenIds, results)
+                                }
                             }
                         }
                     }
