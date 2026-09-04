@@ -912,18 +912,21 @@ class MediaSearchEngine {
 
             val maxItems = minOf(items.length(), 8)
 
-            // Prepare Deferred for concurrent fetching
-            val deferredDetails = mutableMapOf<Int, Deferred<JSONObject?>>()
+            // Gather up to 2 app IDs for batched fetching
+            val batchIds = mutableListOf<Long>()
             for (i in 0 until minOf(maxItems, 2)) {
-                val item = items.getJSONObject(i)
-                val id = item.optLong("id")
-                deferredDetails[i] = async {
-                    try {
-                        val detailJson = httpGet("https://store.steampowered.com/api/appdetails?appids=$id")
-                        if (detailJson != null) JSONObject(detailJson) else null
-                    } catch (e: Exception) {
-                        null
-                    }
+                batchIds.add(items.getJSONObject(i).optLong("id"))
+            }
+
+            // Fetch details for the gathered IDs in a single batched request
+            var batchedDetails: JSONObject? = null
+            if (batchIds.isNotEmpty()) {
+                val idsStr = batchIds.joinToString(",")
+                try {
+                    val detailJson = httpGet("https://store.steampowered.com/api/appdetails?appids=$idsStr")
+                    if (detailJson != null) batchedDetails = JSONObject(detailJson)
+                } catch (e: Exception) {
+                    batchedDetails = null
                 }
             }
 
@@ -944,12 +947,11 @@ class MediaSearchEngine {
                 var genreStr = "Video Game, Action"
                 var synopsis = "PC Video game available on Steam Store & SteamDB."
 
-                // For top items, fetch rich details concurrently
+                // For top items, fetch rich details
                 if (i < 2) {
                     try {
-                        val detailRoot = deferredDetails[i]?.await()
-                        if (detailRoot != null) {
-                            val appObj = detailRoot.optJSONObject(id.toString())
+                        if (batchedDetails != null) {
+                            val appObj = batchedDetails.optJSONObject(id.toString())
                             if (appObj?.optBoolean("success") == true) {
                                 val data = appObj.optJSONObject("data")
                                 if (data != null) {
