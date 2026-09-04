@@ -762,7 +762,7 @@ class MediaSearchEngine {
         }
 
         // 4. Word Level Matches
-        val qWords = q.split("\\s+".toRegex()).filter { it.isNotBlank() }
+        val qWords = q.split(WHITESPACE_REGEX).filter { it.isNotBlank() }
         var wordsMatched = 0
         for (word in qWords) {
             if (word.length >= 2 && titleLower.contains(word)) {
@@ -825,7 +825,9 @@ class MediaSearchEngine {
     }
 
     companion object {
-        private val YEAR_REGEX = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex()
+        private val RELEASE_YEAR_REGEX = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex()
+        private val DEV_REGEX = "(?:developed by|developed and published by|created by)\\s+([A-Za-z0-9\\s&]+?)(?:\\s+and|\\s+for|\\s+in|\\.|,)".toRegex(RegexOption.IGNORE_CASE)
+        private val WHITESPACE_REGEX = "\\s+".toRegex()
     }
 
     // Fast & Comprehensive Wikipedia Video Games API Integration
@@ -859,11 +861,11 @@ class MediaSearchEngine {
                 val thumbUrl = thumbObj?.optString("source")?.ifBlank { null }
 
                 // Extract release year from text
-                val yearMatch = YEAR_REGEX.find(extract)
+                val yearMatch = RELEASE_YEAR_REGEX.find(extract)
                 val releaseYear = yearMatch?.value ?: "2022"
 
                 // Extract developer if mentioned
-                val devMatch = "(?:developed by|developed and published by|created by)\\s+([A-Za-z0-9\\s&]+?)(?:\\s+and|\\s+for|\\s+in|\\.|,)".toRegex(RegexOption.IGNORE_CASE).find(extract)
+                val devMatch = DEV_REGEX.find(extract)
                 val developer = devMatch?.groupValues?.get(1)?.trim() ?: "Video Game"
 
                 // Derive genres
@@ -959,7 +961,7 @@ class MediaSearchEngine {
                                     val releaseDateObj = data.optJSONObject("release_date")
                                     val dateStr = releaseDateObj?.optString("date", "")
                                     if (!dateStr.isNullOrBlank()) {
-                                        val yearMatch = YEAR_REGEX.find(dateStr)
+                                        val yearMatch = RELEASE_YEAR_REGEX.find(dateStr)
                                         if (yearMatch != null) releaseYear = yearMatch.value
                                     }
 
