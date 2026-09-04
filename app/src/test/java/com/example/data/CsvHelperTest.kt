@@ -70,4 +70,15 @@ class CsvHelperTest {
         assertEquals(1, result.items.size)
         assertEquals(0.0f, result.items[0].rating)
     }
+
+    @Test
+    fun parseMediaType_invalidString_returnsMovie() {
+        val result = CsvHelper.parseCsv(
+            "title,category,status,rating\n" +
+            "Test Item,INVALID_CATEGORY,COMPLETED,5.0"
+        )
+
+        assertEquals(1, result.items.size)
+        assertEquals(MediaType.MOVIE, result.items[0].category)
+    }
 }
