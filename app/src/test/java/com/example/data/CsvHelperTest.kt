@@ -81,4 +81,29 @@ class CsvHelperTest {
         assertEquals(1, result.items.size)
         assertEquals(MediaType.MOVIE, result.items[0].category)
     }
+
+    @Test
+    fun parseMediaType_unknownString_throwsException_returnsMovie() {
+        // "UNKNOWN_TYPE" doesn't match predefined lowercase strings,
+        // falling into the `else` block where MediaType.valueOf("UNKNOWN_TYPE") throws,
+        // which gets caught and returns MediaType.MOVIE.
+        val result = CsvHelper.parseCsv(
+            "title,category,status,rating\n" +
+            "Test Item,UNKNOWN_TYPE,COMPLETED,5.0"
+        )
+
+        assertEquals(1, result.items.size)
+        assertEquals(MediaType.MOVIE, result.items[0].category)
+    }
+
+    @Test
+    fun parseMediaType_validEnumString_returnsEnum() {
+        val result = CsvHelper.parseCsv(
+            "title,category,status,rating\n" +
+            "Test Item,ANIME,COMPLETED,5.0"
+        )
+
+        assertEquals(1, result.items.size)
+        assertEquals(MediaType.ANIME, result.items[0].category)
+    }
 }
