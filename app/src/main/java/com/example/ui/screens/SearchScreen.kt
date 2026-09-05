@@ -35,7 +35,7 @@ import com.example.data.SearchResultItem
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.PhotoCamera
 import com.example.ui.components.CategoryFilterRow
-import com.example.ui.components.VisualSearchDialog
+import com.example.ui.components.ManagedVisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
@@ -53,12 +53,9 @@ fun SearchScreen(
     val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
     val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
     val userLibrary by viewModel.allMedia.collectAsStateWithLifecycle()
-    val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
 
     var showVisualSearchDialog by remember { mutableStateOf(false) }
     val libraryIds = remember(userLibrary) { userLibrary.map { it.id }.toSet() }
-
-    val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
     Scaffold(
         modifier = modifier,
@@ -322,12 +319,11 @@ fun SearchScreen(
         }
     }
 
-    if (isVisualSearchActive) {
-        VisualSearchDialog(
-            viewModel = viewModel,
-            onDismiss = { showVisualSearchDialog = false }
-        )
-    }
+    ManagedVisualSearchDialog(
+        viewModel = viewModel,
+        showDialog = showVisualSearchDialog,
+        onDismiss = { showVisualSearchDialog = false }
+    )
 }
 
 
