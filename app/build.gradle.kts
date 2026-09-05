@@ -25,6 +25,8 @@ android {
     // Explicitly fallback to an empty string if Secrets Gradle plugin doesn't resolve it properly (e.g. from CI env block where .env is empty)
     val defaultApiKey = "\"\""
     buildConfigField("String", "COMICVINE_API_KEY", System.getenv("COMICVINE_API_KEY")?.let { "\"$it\"" } ?: defaultApiKey)
+    buildConfigField("String", "TMDB_API_KEY", System.getenv("TMDB_API_KEY")?.let { "\"$it\"" } ?: defaultApiKey)
+    buildConfigField("String", "OMDB_API_KEY", System.getenv("OMDB_API_KEY")?.let { "\"$it\"" } ?: defaultApiKey)
   }
 
   signingConfigs {

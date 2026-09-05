@@ -21,25 +21,20 @@ import java.util.UUID
 class MediaSearchEngine {
 
     // Primary TMDb API keys for high-reliability Movie & TV search
-    private val tmdbApiKeys = listOf(
-        "15d2dde12714272b31f0a402262e0717",
-        "f8e5a35071192e4132049b165213b3c3",
-        "38a7330554157d620cd212354c46f499",
-        "c2007886a01ddf4e7c08796850d5360f",
-        "2251ee2b4506eb365fb93060bf3d8396"
-    )
+    private val tmdbApiKeys = com.example.BuildConfig.TMDB_API_KEY
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() && it != "default_api_key_placeholder" }
 
     // Primary OMDb API keys for Movie & Cinema search
-    private val omdbApiKeys = listOf(
-        "trilogy",
-        "b78e24e1",
-        "5e68340d",
-        "2d34e6d7"
-    )
+    private val omdbApiKeys = com.example.BuildConfig.OMDB_API_KEY
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() && it != "default_api_key_placeholder" }
 
     // Primary ComicVine API keys for Comic search
     private val comicVineApiKeys = listOfNotNull(
-        com.example.BuildConfig.COMICVINE_API_KEY.takeIf { it.isNotBlank() }
+        com.example.BuildConfig.COMICVINE_API_KEY.takeIf { it.isNotBlank() && it != "default_api_key_placeholder" }
     )
 
     // IGDB / Twitch API Credentials (optional Twitch Client ID & Secret for custom IGDB access)
