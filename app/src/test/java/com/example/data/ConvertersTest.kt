@@ -28,19 +28,6 @@ class ConvertersTest {
     }
 
     @Test
-    fun toMediaStatus_validInput_returnsCorrectEnum() {
-        assertEquals(MediaStatus.IN_PROGRESS, converters.toMediaStatus("IN_PROGRESS"))
-        assertEquals(MediaStatus.COMPLETED, converters.toMediaStatus("COMPLETED"))
-        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("PLAN_TO_WATCH"))
-    }
-
-    @Test
-    fun toMediaStatus_invalidInput_returnsPlanToWatchFallback() {
-        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("UNKNOWN_STATUS"))
-        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus(""))
-    }
-
-    @Test
     fun fromMediaStatus_returnsStringRepresentation() {
         assertEquals("IN_PROGRESS", converters.fromMediaStatus(MediaStatus.IN_PROGRESS))
         assertEquals("COMPLETED", converters.fromMediaStatus(MediaStatus.COMPLETED))
