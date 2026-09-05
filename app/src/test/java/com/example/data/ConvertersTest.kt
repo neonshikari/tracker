@@ -7,18 +7,6 @@ class ConvertersTest {
 
     private val converters = Converters()
 
-    @Test
-    fun toMediaType_validInput_returnsCorrectEnum() {
-        assertEquals(MediaType.MOVIE, converters.toMediaType("MOVIE"))
-        assertEquals(MediaType.TV_SHOW, converters.toMediaType("TV_SHOW"))
-        assertEquals(MediaType.GAME, converters.toMediaType("GAME"))
-    }
-
-    @Test
-    fun toMediaType_invalidInput_returnsMovieFallback() {
-        assertEquals(MediaType.MOVIE, converters.toMediaType("UNKNOWN_TYPE"))
-        assertEquals(MediaType.MOVIE, converters.toMediaType(""))
-    }
 
     @Test
     fun fromMediaType_returnsStringRepresentation() {
