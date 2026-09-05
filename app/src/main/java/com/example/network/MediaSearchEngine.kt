@@ -21,20 +21,13 @@ import java.util.UUID
 class MediaSearchEngine {
 
     // Primary TMDb API keys for high-reliability Movie & TV search
-    private val tmdbApiKeys = listOf(
-        "15d2dde12714272b31f0a402262e0717",
-        "f8e5a35071192e4132049b165213b3c3",
-        "38a7330554157d620cd212354c46f499",
-        "c2007886a01ddf4e7c08796850d5360f",
-        "2251ee2b4506eb365fb93060bf3d8396"
+    private val tmdbApiKeys = listOfNotNull(
+        com.example.BuildConfig.TMDB_API_KEY.takeIf { it.isNotBlank() }
     )
 
     // Primary OMDb API keys for Movie & Cinema search
-    private val omdbApiKeys = listOf(
-        "trilogy",
-        "b78e24e1",
-        "5e68340d",
-        "2d34e6d7"
+    private val omdbApiKeys = listOfNotNull(
+        com.example.BuildConfig.OMDB_API_KEY.takeIf { it.isNotBlank() }
     )
 
     // Primary ComicVine API keys for Comic search
