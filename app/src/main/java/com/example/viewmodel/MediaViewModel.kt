@@ -464,7 +464,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess {
                 onSuccess()
             }.onFailure { err ->
-                _authError.value = err.message ?: "Registration failed."
+                // SECURITY: Return generic error to prevent data leakage
+                _authError.value = "Registration failed."
             }
         }
     }
@@ -476,7 +477,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess {
                 onSuccess()
             }.onFailure { err ->
-                _authError.value = err.message ?: "Login failed."
+                // SECURITY: Return generic error to prevent data leakage
+                _authError.value = "Login failed."
             }
         }
     }
@@ -498,7 +500,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess {
                 onSuccess()
             }.onFailure { err ->
-                _authError.value = err.message ?: "Profile update failed."
+                // SECURITY: Return generic error to prevent data leakage
+                _authError.value = "Profile update failed."
             }
         }
     }
