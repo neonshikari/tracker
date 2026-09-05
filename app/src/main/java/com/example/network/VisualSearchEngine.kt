@@ -66,6 +66,11 @@ class VisualSearchEngine(private val mediaSearchEngine: MediaSearchEngine) {
         }
     }
 
+    companion object {
+        private val WHITESPACE_REGEX = "\\s+".toRegex()
+        private val CLEANUP_REGEX = Regex("[^a-zA-Z0-9 ':!?-]")
+    }
+
     fun deriveBestQueryFromText(rawText: String): String {
         if (rawText.isBlank()) return ""
 
@@ -84,9 +89,9 @@ class VisualSearchEngine(private val mediaSearchEngine: MediaSearchEngine) {
         if (lines.isEmpty()) return ""
 
         val candidates = lines.mapNotNull { line ->
-            val words = line.split("\\s+".toRegex()).filter { it.isNotBlank() }
+            val words = line.split(WHITESPACE_REGEX).filter { it.isNotBlank() }
             val cleanWords = words.filterNot { noiseWords.contains(it.lowercase()) }
-            val cleanedLine = cleanWords.joinToString(" ").replace(Regex("[^a-zA-Z0-9 ':!?-]"), "").trim()
+            val cleanedLine = cleanWords.joinToString(" ").replace(CLEANUP_REGEX, "").trim()
 
             if (cleanedLine.length >= 2) {
                 cleanedLine
@@ -94,7 +99,7 @@ class VisualSearchEngine(private val mediaSearchEngine: MediaSearchEngine) {
         }
 
         if (candidates.isEmpty()) {
-            return lines.firstOrNull()?.replace(Regex("[^a-zA-Z0-9 ':!?-]"), "")?.trim() ?: ""
+            return lines.firstOrNull()?.replace(CLEANUP_REGEX, "")?.trim() ?: ""
         }
 
         val bestCandidate = candidates.maxByOrNull { line ->
