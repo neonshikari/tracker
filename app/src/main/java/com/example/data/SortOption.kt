@@ -7,6 +7,17 @@ enum class SortOption(val displayName: String) {
     TITLE("Title"),
     RATING("Rating"),
     PROGRESS("Progress");
+
+    fun getSortLabel(direction: SortDirection): String {
+        return when (this) {
+            DATE_ADDED -> if (direction == SortDirection.DESCENDING) "Newest Added" else "Oldest Added"
+            DATE_UPDATED -> if (direction == SortDirection.DESCENDING) "Recently Activity" else "Least Recent"
+            RELEASE_DATE -> if (direction == SortDirection.DESCENDING) "Newest Release" else "Oldest Release"
+            TITLE -> if (direction == SortDirection.DESCENDING) "Title (Z-A)" else "Title (A-Z)"
+            RATING -> if (direction == SortDirection.DESCENDING) "Highest Rating" else "Lowest Rating"
+            PROGRESS -> if (direction == SortDirection.DESCENDING) "Highest Progress" else "Lowest Progress"
+        }
+    }
 }
 
 enum class SortDirection {

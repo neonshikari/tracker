@@ -48,23 +48,6 @@ import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
 @Composable
-fun ManagedVisualSearchDialog(
-    viewModel: MediaViewModel,
-    showDialog: Boolean,
-    onDismiss: () -> Unit
-) {
-    val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
-    val isVisualSearchActive = showDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
-
-    if (isVisualSearchActive) {
-        VisualSearchDialog(
-            viewModel = viewModel,
-            onDismiss = onDismiss
-        )
-    }
-}
-
-@Composable
 fun VisualSearchDialog(
     viewModel: MediaViewModel,
     onDismiss: () -> Unit

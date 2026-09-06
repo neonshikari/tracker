@@ -48,10 +48,6 @@ interface MediaDao {
     @Query("DELETE FROM media_items")
     suspend fun deleteAllMedia()
 
-    @Query("SELECT * FROM media_items WHERE title LIKE :searchQuery OR creator LIKE :searchQuery ORDER BY lastUpdated DESC")
-    fun searchLocalMediaInternal(searchQuery: String): Flow<List<MediaItem>>
-
-    fun searchLocalMedia(query: String): Flow<List<MediaItem>> {
-        return searchLocalMediaInternal("%$query%")
-    }
+    @Query("SELECT * FROM media_items WHERE title LIKE '%' || :query || '%' OR creator LIKE '%' || :query || '%' ORDER BY lastUpdated DESC")
+    fun searchLocalMedia(query: String): Flow<List<MediaItem>>
 }
