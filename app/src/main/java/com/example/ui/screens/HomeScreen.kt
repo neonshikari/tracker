@@ -44,7 +44,7 @@ import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.ImportExportDialog
 import com.example.ui.components.MediaCard
 import com.example.ui.components.StatusFilterRow
-import com.example.ui.components.ManagedVisualSearchDialog
+import com.example.ui.components.VisualSearchDialog
 import com.example.ui.components.SettingsDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
@@ -67,6 +67,7 @@ fun HomeScreen(
     val sortDirection by viewModel.sortDirection.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
 
     var showSearchBar by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }
@@ -74,6 +75,8 @@ fun HomeScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showVisualSearchDialog by remember { mutableStateOf(false) }
     var importExportTargetCategory by remember { mutableStateOf<MediaType?>(null) }
+
+    val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
     Scaffold(
         modifier = modifier,
@@ -435,11 +438,12 @@ fun HomeScreen(
         )
     }
 
-    ManagedVisualSearchDialog(
-        viewModel = viewModel,
-        showDialog = showVisualSearchDialog,
-        onDismiss = { showVisualSearchDialog = false }
-    )
+    if (isVisualSearchActive) {
+        VisualSearchDialog(
+            viewModel = viewModel,
+            onDismiss = { showVisualSearchDialog = false }
+        )
+    }
 }
 
 

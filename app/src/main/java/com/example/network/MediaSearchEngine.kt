@@ -21,13 +21,20 @@ import java.util.UUID
 class MediaSearchEngine {
 
     // Primary TMDb API keys for high-reliability Movie & TV search
-    private val tmdbApiKeys = listOfNotNull(
-        com.example.BuildConfig.TMDB_API_KEY.takeIf { it.isNotBlank() }
+    private val tmdbApiKeys = listOf(
+        "15d2dde12714272b31f0a402262e0717",
+        "f8e5a35071192e4132049b165213b3c3",
+        "38a7330554157d620cd212354c46f499",
+        "c2007886a01ddf4e7c08796850d5360f",
+        "2251ee2b4506eb365fb93060bf3d8396"
     )
 
     // Primary OMDb API keys for Movie & Cinema search
-    private val omdbApiKeys = listOfNotNull(
-        com.example.BuildConfig.OMDB_API_KEY.takeIf { it.isNotBlank() }
+    private val omdbApiKeys = listOf(
+        "trilogy",
+        "b78e24e1",
+        "5e68340d",
+        "2d34e6d7"
     )
 
     // Primary ComicVine API keys for Comic search
@@ -819,7 +826,6 @@ class MediaSearchEngine {
 
     companion object {
         private val YEAR_REGEX = "\\b(19[89]\\d|20[0-2]\\d)\\b".toRegex()
-        private val HTML_TAG_REGEX = "<[^>]*>".toRegex()
     }
 
     // Fast & Comprehensive Wikipedia Video Games API Integration
@@ -1173,7 +1179,7 @@ class MediaSearchEngine {
             if (title.isBlank()) continue
 
             val id = item.optLong("id")
-            val desc = item.optString("description", "").replace(HTML_TAG_REGEX, "")
+            val desc = item.optString("description", "").replace(Regex("<[^>]*>"), "")
             val score = item.optDouble("averageScore", 80.0) / 20.0
             val startDateObj = item.optJSONObject("startDate")
             val year = startDateObj?.optInt("year", 2022)?.toString() ?: "2022"
@@ -1401,7 +1407,7 @@ class MediaSearchEngine {
                 if (name.isBlank() || name == "null") continue
 
                 val id = item.optString("id", UUID.randomUUID().toString())
-                val deck = item.optString("deck", "Comic series.").replace(HTML_TAG_REGEX, "")
+                val deck = item.optString("deck", "Comic series.").replace(Regex("<[^>]*>"), "")
                 val startYear = item.optString("start_year", "2020")
                 val issueCount = item.optInt("count_of_issues", 6)
 
@@ -1465,7 +1471,7 @@ class MediaSearchEngine {
                 val authorsArr = volumeInfo.optJSONArray("authors")
                 val authorStr = if (authorsArr != null && authorsArr.length() > 0) authorsArr.getString(0) else "Comic Creator"
                 val publishedDate = volumeInfo.optString("publishedDate", "2020").take(4)
-                val description = volumeInfo.optString("description", "Comic book / graphic novel.").replace(HTML_TAG_REGEX, "")
+                val description = volumeInfo.optString("description", "Comic book / graphic novel.").replace(Regex("<[^>]*>"), "")
                 val pageCount = volumeInfo.optInt("pageCount", 6)
 
                 val imageLinks = volumeInfo.optJSONObject("imageLinks")
@@ -1547,7 +1553,7 @@ class MediaSearchEngine {
 
             val artistName = item.optString("artistName", "Comic Creator")
             val releaseDate = item.optString("releaseDate", "2022").take(4)
-            val description = item.optString("description", "Comic release.").replace(HTML_TAG_REGEX, "")
+            val description = item.optString("description", "Comic release.").replace(Regex("<[^>]*>"), "")
             val artwork = item.optString("artworkUrl100", "").replace("100x100bb", "600x600bb")
 
             results.add(
@@ -1584,7 +1590,7 @@ class MediaSearchEngine {
             val authorsArr = volumeInfo.optJSONArray("authors")
             val authorStr = if (authorsArr != null && authorsArr.length() > 0) authorsArr.getString(0) else "Author"
             val publishedDate = volumeInfo.optString("publishedDate", "2022").take(4)
-            val description = volumeInfo.optString("description", "No description available.").replace(HTML_TAG_REGEX, "")
+            val description = volumeInfo.optString("description", "No description available.").replace(Regex("<[^>]*>"), "")
             val pageCount = volumeInfo.optInt("pageCount", 320)
 
             val imageLinks = volumeInfo.optJSONObject("imageLinks")
@@ -1705,7 +1711,7 @@ class MediaSearchEngine {
             if (name.isBlank()) continue
             val id = show.optLong("id")
             val premiered = show.optString("premiered", "2022").take(4)
-            val summaryRaw = show.optString("summary", "TV series.").replace(HTML_TAG_REGEX, "")
+            val summaryRaw = show.optString("summary", "TV series.").replace(Regex("<[^>]*>"), "")
             val rating = show.optJSONObject("rating")?.optDouble("average", 8.0) ?: 8.0
             val genresArr = show.optJSONArray("genres")
             val genreStr = if (genresArr != null && genresArr.length() > 0) {
@@ -1751,7 +1757,7 @@ class MediaSearchEngine {
                 val name = s.optString("name", "Season $sNum").ifBlank { "Season $sNum" }
                 val epCount = s.optInt("episodeOrder", 10).let { if (it <= 0) 10 else it }
                 val premiere = s.optString("premiereDate", "").take(4).ifBlank { null }
-                val summary = s.optString("summary", "").replace(HTML_TAG_REGEX, "").ifBlank { null }
+                val summary = s.optString("summary", "").replace(Regex("<[^>]*>"), "").ifBlank { null }
                 list.add(TvSeason(seasonNumber = sNum, name = name, episodeCount = epCount, airYear = premiere, overview = summary))
             }
             if (list.isNotEmpty()) {

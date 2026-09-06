@@ -13,6 +13,27 @@ class AuthRepository(private val userDao: UserDao) {
 
     val allUsers: Flow<List<User>> = userDao.getAllUsers()
 
+    suspend fun initDefaultAccountIfEmpty() {
+        val defaultUsername = "alex_tracker"
+        var defaultUser = userDao.getUserByUsername(defaultUsername)
+        if (defaultUser == null) {
+            // Securely hash default user's password using bcrypt
+            val hashedPassword = BCrypt.hashpw("password123", BCrypt.gensalt())
+            defaultUser = User(
+                username = defaultUsername,
+                email = "alex@mediatrak.io",
+                passwordHash = hashedPassword,
+                fullName = "Alex Mercer",
+                avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop",
+                bio = "Curator & Media Collector. Lover of sci-fi cinema & dark RPGs."
+            )
+            userDao.insertUser(defaultUser)
+        }
+        if (_currentUser.value == null) {
+            _currentUser.value = defaultUser
+        }
+    }
+
     suspend fun register(
         username: String,
         email: String,
