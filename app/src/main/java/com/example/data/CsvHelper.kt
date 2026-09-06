@@ -147,88 +147,12 @@ object CsvHelper {
             }
 
             try {
-                fun getCell(vararg keys: String, defaultIdx: Int = -1): String? {
-                    if (hasHeader) {
-                        for (k in keys) {
-                            val norm = k.lowercase().replace(" ", "").replace("_", "")
-                            val idx = headerMap[norm]
-                            if (idx != null && idx < row.size) {
-                                val v = row[idx].trim()
-                                if (v.isNotEmpty()) return v
-                            }
-                        }
-                    }
-                    if (defaultIdx in row.indices) {
-                        val v = row[defaultIdx].trim()
-                        if (v.isNotEmpty()) return v
-                    }
-                    return null
-                }
-
-                // Parse title (mandatory)
-                val title = getCell("title", "name", "album", "book", "show", "movie", defaultIdx = 0)
-                if (title.isNullOrBlank()) {
-                    skippedCount++
-                    continue
-                }
-
-                // Parse category
-                val categoryStr = getCell("category", "type", "mediatype", defaultIdx = 3)
-                val resolvedCategory: MediaType = if (targetCategory != null) {
-                    targetCategory
-                } else if (categoryStr != null) {
-                    parseMediaType(categoryStr)
+                val item = parseRow(row, headerMap, hasHeader, targetCategory)
+                if (item != null) {
+                    items.add(item)
                 } else {
-                    MediaType.MOVIE
+                    skippedCount++
                 }
-
-                // Parse creator
-                val creator = getCell("creator", "artist", "author", "director", "developer", "studio", defaultIdx = 9)
-
-                // Parse status
-                val statusStr = getCell("status", "state", defaultIdx = 4)
-                val status = parseMediaStatus(statusStr)
-
-                // Parse rating
-                val ratingStr = getCell("rating", "score", "stars", defaultIdx = 5)
-                val rating = parseRating(ratingStr)
-
-                // Parse progress and total progress
-                val progressStr = getCell("progress", "current", "episodeswatched", "chaptersread", "pagesread", "trackslistened", defaultIdx = 6)
-                val totalProgressStr = getCell("totalprogress", "total", "episodes", "chapters", "pages", "tracks", "hours", defaultIdx = 7)
-                val progress = progressStr?.toIntOrNull() ?: 0
-                val totalProgress = totalProgressStr?.toIntOrNull() ?: 0
-
-                // Other metadata
-                val releaseYear = getCell("releaseyear", "year", "date", defaultIdx = 8)
-                val genres = getCell("genres", "genre", "tags", defaultIdx = 10)
-                val synopsis = getCell("synopsis", "description", "overview", "summary", defaultIdx = 11)
-                val notes = getCell("notes", "comment", "review", defaultIdx = 12)
-                val isFavorite = getCell("isfavorite", "favorite", "fav", defaultIdx = 13)?.toBooleanStrictOrNull() ?: false
-                val thumbnailUrl = getCell("thumbnailurl", "image", "cover", "poster", defaultIdx = 14)
-                val backdropUrl = getCell("backdropurl", "backdrop", defaultIdx = 15)
-                val customId = getCell("id", defaultIdx = -1) ?: UUID.randomUUID().toString()
-
-                val item = MediaItem(
-                    id = customId,
-                    title = title,
-                    category = resolvedCategory,
-                    status = status,
-                    rating = rating,
-                    progress = progress.coerceAtLeast(0),
-                    totalProgress = totalProgress.coerceAtLeast(0),
-                    releaseYear = releaseYear ?: "2024",
-                    creator = creator,
-                    genres = genres,
-                    synopsis = synopsis,
-                    notes = notes,
-                    isFavorite = isFavorite,
-                    thumbnailUrl = thumbnailUrl,
-                    backdropUrl = backdropUrl,
-                    addedDate = System.currentTimeMillis(),
-                    lastUpdated = System.currentTimeMillis()
-                )
-                items.add(item)
             } catch (e: Exception) {
                 skippedCount++
             }
@@ -240,6 +164,89 @@ object CsvHelper {
             successCount = items.size,
             skippedCount = skippedCount,
             errorMessage = if (items.isEmpty()) "No valid media records found." else null
+        )
+    }
+
+    private fun parseRow(row: List<String>, headerMap: Map<String, Int>, hasHeader: Boolean, targetCategory: MediaType?): MediaItem? {
+        fun getCell(vararg keys: String, defaultIdx: Int = -1): String? {
+            if (hasHeader) {
+                for (k in keys) {
+                    val norm = k.lowercase().replace(" ", "").replace("_", "")
+                    val idx = headerMap[norm]
+                    if (idx != null && idx < row.size) {
+                        val v = row[idx].trim()
+                        if (v.isNotEmpty()) return v
+                    }
+                }
+            }
+            if (defaultIdx in row.indices) {
+                val v = row[defaultIdx].trim()
+                if (v.isNotEmpty()) return v
+            }
+            return null
+        }
+
+        // Parse title (mandatory)
+        val title = getCell("title", "name", "album", "book", "show", "movie", defaultIdx = 0)
+        if (title.isNullOrBlank()) {
+            return null
+        }
+
+        // Parse category
+        val categoryStr = getCell("category", "type", "mediatype", defaultIdx = 3)
+        val resolvedCategory: MediaType = if (targetCategory != null) {
+            targetCategory
+        } else if (categoryStr != null) {
+            parseMediaType(categoryStr)
+        } else {
+            MediaType.MOVIE
+        }
+
+        // Parse creator
+        val creator = getCell("creator", "artist", "author", "director", "developer", "studio", defaultIdx = 9)
+
+        // Parse status
+        val statusStr = getCell("status", "state", defaultIdx = 4)
+        val status = parseMediaStatus(statusStr)
+
+        // Parse rating
+        val ratingStr = getCell("rating", "score", "stars", defaultIdx = 5)
+        val rating = parseRating(ratingStr)
+
+        // Parse progress and total progress
+        val progressStr = getCell("progress", "current", "episodeswatched", "chaptersread", "pagesread", "trackslistened", defaultIdx = 6)
+        val totalProgressStr = getCell("totalprogress", "total", "episodes", "chapters", "pages", "tracks", "hours", defaultIdx = 7)
+        val progress = progressStr?.toIntOrNull() ?: 0
+        val totalProgress = totalProgressStr?.toIntOrNull() ?: 0
+
+        // Other metadata
+        val releaseYear = getCell("releaseyear", "year", "date", defaultIdx = 8)
+        val genres = getCell("genres", "genre", "tags", defaultIdx = 10)
+        val synopsis = getCell("synopsis", "description", "overview", "summary", defaultIdx = 11)
+        val notes = getCell("notes", "comment", "review", defaultIdx = 12)
+        val isFavorite = getCell("isfavorite", "favorite", "fav", defaultIdx = 13)?.toBooleanStrictOrNull() ?: false
+        val thumbnailUrl = getCell("thumbnailurl", "image", "cover", "poster", defaultIdx = 14)
+        val backdropUrl = getCell("backdropurl", "backdrop", defaultIdx = 15)
+        val customId = getCell("id", defaultIdx = -1) ?: UUID.randomUUID().toString()
+
+        return MediaItem(
+            id = customId,
+            title = title,
+            category = resolvedCategory,
+            status = status,
+            rating = rating,
+            progress = progress.coerceAtLeast(0),
+            totalProgress = totalProgress.coerceAtLeast(0),
+            releaseYear = releaseYear ?: "2024",
+            creator = creator,
+            genres = genres,
+            synopsis = synopsis,
+            notes = notes,
+            isFavorite = isFavorite,
+            thumbnailUrl = thumbnailUrl,
+            backdropUrl = backdropUrl,
+            addedDate = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis()
         )
     }
 
