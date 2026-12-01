@@ -38,7 +38,6 @@ import coil.request.ImageRequest
 import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.MediaType
-import androidx.compose.material.icons.filled.CenterFocusWeak
 import com.example.ui.components.AuthDialog
 import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.ImportExportDialog
@@ -516,7 +515,7 @@ fun InProgressCarouselCard(
                     .height(110.dp)
                     .background(DarkBackground)
             ) {
-                if (!media.backdropUrl.isNull_or_empty() || !media.thumbnailUrl.isNull_or_empty()) {
+                if (!media.backdropUrl.isNullOrBlank() || !media.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
                             .data(media.backdropUrl ?: media.thumbnailUrl)
@@ -646,5 +645,3 @@ fun InProgressCarouselCard(
         }
     }
 }
-
-private fun String?.isNull_or_empty(): Boolean = this == null || this.trim().isEmpty()

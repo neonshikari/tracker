@@ -15,6 +15,7 @@ data class VisualSearchResult(
     val bitmap: Bitmap,
     val recognizedText: String,
     val extractedQuery: String,
+    val category: MediaType,
     val matchedItems: List<SearchResultItem>
 )
 
@@ -26,13 +27,13 @@ class VisualSearchEngine(private val mediaSearchEngine: MediaSearchEngine) {
 
     suspend fun analyzeAndSearch(
         bitmap: Bitmap,
-        filterCategory: MediaType? = null
+        category: MediaType
     ): VisualSearchResult = withContext(Dispatchers.IO) {
         val recognizedText = extractTextFromBitmap(bitmap)
         val extractedQuery = deriveBestQueryFromText(recognizedText)
 
         val searchResults = if (extractedQuery.isNotBlank()) {
-            mediaSearchEngine.search(extractedQuery, filterCategory)
+            mediaSearchEngine.search(extractedQuery, category)
         } else {
             emptyList()
         }
@@ -41,6 +42,7 @@ class VisualSearchEngine(private val mediaSearchEngine: MediaSearchEngine) {
             bitmap = bitmap,
             recognizedText = recognizedText,
             extractedQuery = extractedQuery,
+            category = category,
             matchedItems = searchResults
         )
     }

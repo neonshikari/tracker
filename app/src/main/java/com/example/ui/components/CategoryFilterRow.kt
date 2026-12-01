@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.MediaType
@@ -52,6 +53,7 @@ fun CategoryFilterRow(
                     )
                 },
                 shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.testTag("category_chip_all"),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = DarkSurfaceVariant,
                     labelColor = OnDarkTextMuted,
@@ -67,7 +69,7 @@ fun CategoryFilterRow(
             FilterChip(
                 selected = isSelected,
                 onClick = {
-                    onCategorySelected(if (isSelected) null else category)
+                    onCategorySelected(if (isSelected && showAllOption) null else category)
                 },
                 label = { Text(category.displayName, fontSize = 13.sp) },
                 leadingIcon = {
@@ -79,6 +81,7 @@ fun CategoryFilterRow(
                     )
                 },
                 shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.testTag("category_chip_${category.name.lowercase()}"),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = DarkSurfaceVariant,
                     labelColor = OnDarkTextPrimary,

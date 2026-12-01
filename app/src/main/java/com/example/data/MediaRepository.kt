@@ -3,25 +3,14 @@ package com.example.data
 import com.example.network.MediaSearchEngine
 import kotlinx.coroutines.flow.Flow
 
-class MediaRepository(private val mediaDao: MediaDao) {
-
-    private val searchEngine = MediaSearchEngine()
+class MediaRepository(
+    private val mediaDao: MediaDao,
+    private val searchEngine: MediaSearchEngine = MediaSearchEngine()
+) {
 
     val allMedia: Flow<List<MediaItem>> = mediaDao.getAllMedia()
     val inProgressMedia: Flow<List<MediaItem>> = mediaDao.getInProgressMedia()
     val favoriteMedia: Flow<List<MediaItem>> = mediaDao.getFavoriteMedia()
-
-    fun getMediaByCategory(category: MediaType): Flow<List<MediaItem>> {
-        return mediaDao.getMediaByCategory(category)
-    }
-
-    fun getMediaByStatus(status: MediaStatus): Flow<List<MediaItem>> {
-        return mediaDao.getMediaByStatus(status)
-    }
-
-    fun getMediaByCategoryAndStatus(category: MediaType, status: MediaStatus): Flow<List<MediaItem>> {
-        return mediaDao.getMediaByCategoryAndStatus(category, status)
-    }
 
     fun getMediaById(id: String): Flow<MediaItem?> {
         return mediaDao.getMediaById(id)
@@ -284,11 +273,15 @@ class MediaRepository(private val mediaDao: MediaDao) {
         return searchEngine.fetchAlbumTracks(item)
     }
 
-    suspend fun searchInternetCatalog(query: String, category: MediaType? = null, musicOption: MusicSearchOption = MusicSearchOption.ALBUM): List<SearchResultItem> {
-        return searchEngine.search(query, category, musicOption)
+    suspend fun fetchTvSeasons(item: SearchResultItem): Pair<Int, String?>? {
+        return searchEngine.fetchTvSeasons(item)
     }
 
-    fun getPopularRecommendations(): List<SearchResultItem> {
-        return searchEngine.getPopularRecommendations()
+    suspend fun searchInternetCatalog(
+        query: String,
+        category: MediaType,
+        musicOption: MusicSearchOption = MusicSearchOption.ALBUM
+    ): List<SearchResultItem> {
+        return searchEngine.search(query, category, musicOption)
     }
 }

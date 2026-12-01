@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.MediaStatus
+import com.example.data.MediaType
 import com.example.data.SearchResultItem
 import com.example.network.VisualSearchResult
 import com.example.ui.theme.*
@@ -55,14 +57,16 @@ fun VisualSearchDialog(
     val context = LocalContext.current
     val visualSearchState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val activeSearchCategory by viewModel.internetSearchCategory.collectAsStateWithLifecycle()
     val libraryIds = remember(allMedia) { allMedia.map { it.id }.toSet() }
+    var selectedCategory by remember { mutableStateOf(activeSearchCategory) }
 
     // Launcher for Real-Time Camera Photo
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
-            viewModel.startVisualSearch(bitmap)
+            viewModel.startVisualSearch(bitmap, selectedCategory)
         }
     }
 
@@ -73,7 +77,7 @@ fun VisualSearchDialog(
         if (uri != null) {
             val bitmap = loadBitmapFromUri(context, uri)
             if (bitmap != null) {
-                viewModel.startVisualSearch(bitmap)
+                viewModel.startVisualSearch(bitmap, selectedCategory)
             } else {
                 Toast.makeText(context, "Could not load selected image.", Toast.LENGTH_SHORT).show()
             }
@@ -98,6 +102,8 @@ fun VisualSearchDialog(
             when (val state = visualSearchState) {
                 is MediaViewModel.VisualSearchUiState.Idle -> {
                     VisualSearchOptionPicker(
+                        selectedCategory = selectedCategory,
+                        onCategorySelected = { selectedCategory = it },
                         onScanCamera = { cameraLauncher.launch(null) },
                         onUploadGallery = { galleryLauncher.launch("image/*") },
                         onClose = onDismiss
@@ -122,8 +128,9 @@ fun VisualSearchDialog(
                             viewModel.clearVisualSearch()
                             onDismiss()
                         },
-                        onRefineQuery = { newQuery ->
-                            viewModel.reSearchVisualQuery(newQuery, state.result.bitmap)
+                        onRefineQuery = { newQuery, newCategory ->
+                            selectedCategory = newCategory
+                            viewModel.reSearchVisualQuery(newQuery, state.result.bitmap, newCategory)
                         },
                         onClose = {
                             viewModel.clearVisualSearch()
@@ -138,6 +145,8 @@ fun VisualSearchDialog(
 
 @Composable
 private fun VisualSearchOptionPicker(
+    selectedCategory: MediaType,
+    onCategorySelected: (MediaType) -> Unit,
     onScanCamera: () -> Unit,
     onUploadGallery: () -> Unit,
     onClose: () -> Unit
@@ -195,7 +204,30 @@ private fun VisualSearchOptionPicker(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Target Category Picker (single-category enforced)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Search In Category",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = OnDarkTextSecondary,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+            CategoryFilterRow(
+                selectedCategory = selectedCategory,
+                onCategorySelected = { picked ->
+                    if (picked != null) onCategorySelected(picked)
+                },
+                showAllOption = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("visual_search_category_picker")
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Option 1: Camera Photo
         Surface(
@@ -203,7 +235,8 @@ private fun VisualSearchOptionPicker(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, PurplePrimary.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                .clickable { onScanCamera() },
+                .clickable { onScanCamera() }
+                .testTag("visual_search_camera_button"),
             color = DarkSurfaceVariant
         ) {
             Row(
@@ -260,7 +293,8 @@ private fun VisualSearchOptionPicker(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp))
-                .clickable { onUploadGallery() },
+                .clickable { onUploadGallery() }
+                .testTag("visual_search_gallery_button"),
             color = DarkSurfaceVariant
         ) {
             Row(
@@ -412,12 +446,13 @@ private fun VisualSearchResultWindow(
     result: VisualSearchResult,
     libraryIds: Set<String>,
     onAdd: (SearchResultItem, MediaStatus) -> Unit,
-    onRefineQuery: (String) -> Unit,
+    onRefineQuery: (String, MediaType) -> Unit,
     onClose: () -> Unit
 ) {
     var selectedIndex by remember(result.matchedItems) { mutableIntStateOf(0) }
     var isEditingQuery by remember { mutableStateOf(false) }
     var queryInput by remember(result.extractedQuery) { mutableStateOf(result.extractedQuery) }
+    var resultCategory by remember(result.category) { mutableStateOf(result.category) }
     var showStatusDropdown by remember { mutableStateOf(false) }
 
     val matchedItem = result.matchedItems.getOrNull(selectedIndex)
@@ -504,7 +539,7 @@ private fun VisualSearchResultWindow(
                             )
                             IconButton(onClick = {
                                 isEditingQuery = false
-                                onRefineQuery(queryInput)
+                                onRefineQuery(queryInput, resultCategory)
                             }) {
                                 Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = PurplePrimary)
                             }
@@ -532,7 +567,24 @@ private fun VisualSearchResultWindow(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Switch Category directly from Visual Search Results
+        CategoryFilterRow(
+            selectedCategory = resultCategory,
+            onCategorySelected = { picked ->
+                if (picked != null && picked != resultCategory) {
+                    resultCategory = picked
+                    onRefineQuery(queryInput.ifBlank { result.extractedQuery }, picked)
+                }
+            },
+            showAllOption = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("visual_search_result_category_picker")
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Content Match Card or No Match State
         if (result.matchedItems.isEmpty()) {

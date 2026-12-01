@@ -571,7 +571,7 @@ fun MediaCard(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
-                                                if (!track.duration.isNull_or_empty()) {
+                                                if (!track.duration.isNullOrBlank()) {
                                                     Text(
                                                         text = "(${track.duration})",
                                                         fontSize = 10.sp,
@@ -602,7 +602,5 @@ fun MediaCard(
         }
     }
 }
-
-private fun String?.isNull_or_empty(): Boolean = this == null || this.trim().isEmpty()
 
 

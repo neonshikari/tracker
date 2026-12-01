@@ -42,7 +42,7 @@ data class TvSeason(
         }
 
         fun parseList(jsonString: String?): List<TvSeason> {
-            if (jsonString.isNull_or_empty()) return emptyList()
+            if (jsonString.isNullOrBlank()) return emptyList()
             val list = mutableListOf<TvSeason>()
             try {
                 val array = JSONArray(jsonString)
@@ -197,5 +197,3 @@ data class SeasonProgressResult(
             seasonDetails.find { it.season.seasonNumber == currentSeasonNumber }?.season?.episodeCount ?: currentEpisodeInSeason
         ).toString().padStart(2, '0')}"
 }
-
-private fun String?.isNull_or_empty(): Boolean = this == null || this.trim().isEmpty()

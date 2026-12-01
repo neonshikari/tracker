@@ -32,7 +32,6 @@ import coil.request.ImageRequest
 import com.example.data.MediaItem
 import com.example.data.MediaStatus
 import com.example.data.SearchResultItem
-import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.PhotoCamera
 import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.VisualSearchDialog
@@ -56,7 +55,6 @@ fun SearchScreen(
     val visualSearchUiState by viewModel.visualSearchUiState.collectAsStateWithLifecycle()
 
     var showVisualSearchDialog by remember { mutableStateOf(false) }
-    val libraryIds = remember(userLibrary) { userLibrary.map { it.id }.toSet() }
 
     val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
@@ -127,8 +125,12 @@ fun SearchScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 CategoryFilterRow(
-                    selectedCategory = searchCategory ?: com.example.data.MediaType.MOVIE,
-                    onCategorySelected = { viewModel.selectInternetSearchCategory(it ?: com.example.data.MediaType.MOVIE) },
+                    selectedCategory = searchCategory,
+                    onCategorySelected = { selected ->
+                        if (selected != null) {
+                            viewModel.selectInternetSearchCategory(selected)
+                        }
+                    },
                     showAllOption = false
                 )
 
@@ -493,5 +495,3 @@ fun SearchResultCard(
         }
     }
 }
-
-private fun String?.isNull_or_empty(): Boolean = this == null || this.trim().isEmpty()

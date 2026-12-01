@@ -1,2 +1,0 @@
-## 2024-05-19 - Concurrent Network Requests using Coroutines
-When optimizing N+1 network requests in a Kotlin application, consider using structured concurrency with `coroutineScope` and `async(Dispatchers.IO)` to perform requests in parallel, and then use `awaitAll()` to aggregate results synchronously for thread-safe mutation of shared states. Remember to avoid committing scratchpad scripts used for testing.

@@ -98,8 +98,12 @@ fun DetailScreen(
 
     val currentSearchItem = remember(searchResults, mediaId) { searchResults.find { it.id == mediaId } }
     LaunchedEffect(currentSearchItem) {
-        if (currentSearchItem != null && currentSearchItem.category == com.example.data.MediaType.MUSIC && currentSearchItem.tracksData == null) {
-            viewModel.fetchTracksForSearchItem(currentSearchItem.id)
+        if (currentSearchItem != null) {
+            if (currentSearchItem.category == com.example.data.MediaType.MUSIC && currentSearchItem.tracksData == null) {
+                viewModel.fetchTracksForSearchItem(currentSearchItem.id)
+            } else if (currentSearchItem.category == com.example.data.MediaType.TV_SHOW && currentSearchItem.seasonsData == null) {
+                viewModel.fetchSeasonsForSearchItem(currentSearchItem.id)
+            }
         }
     }
 
@@ -284,7 +288,7 @@ fun DetailScreen(
                                         .background(DarkBackground),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (!pageMedia.thumbnailUrl.isNull_or_empty() || !pageMedia.backdropUrl.isNull_or_empty()) {
+                                    if (!pageMedia.thumbnailUrl.isNullOrBlank() || !pageMedia.backdropUrl.isNullOrBlank()) {
                                         AsyncImage(
                                             model = ImageRequest.Builder(LocalContext.current)
                                                 .data(pageMedia.thumbnailUrl ?: pageMedia.backdropUrl)
@@ -572,7 +576,7 @@ fun DetailScreen(
                             .border(3.dp, currentMedia.category.color, RoundedCornerShape(10.dp)),
                         color = DarkBackground
                     ) {
-                        if (!currentMedia.thumbnailUrl.isNull_or_empty()) {
+                        if (!currentMedia.thumbnailUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = ImageRequest.Builder(LocalContext.current)
                                     .data(currentMedia.thumbnailUrl)
@@ -616,7 +620,7 @@ fun DetailScreen(
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        if (!currentMedia.creator.isNull_or_empty()) {
+                        if (!currentMedia.creator.isNullOrBlank()) {
                             Text(
                                 text = currentMedia.creator!!,
                                 fontSize = 11.sp,
@@ -1073,7 +1077,7 @@ fun SeasonEpisodeTrackerCard(
                                         fontSize = 11.sp,
                                         color = OnDarkTextMuted
                                     )
-                                    if (!season.airYear.isNull_or_empty()) {
+                                    if (!season.airYear.isNullOrBlank()) {
                                         Text(text = "• ${season.airYear}", fontSize = 11.sp, color = OnDarkTextMuted)
                                     }
                                     Text(
@@ -1316,7 +1320,7 @@ fun MusicAlbumPlaylistCard(
                                         fontWeight = if (track.isFavorite) FontWeight.Bold else FontWeight.Medium,
                                         color = if (track.isFavorite) OnDarkTextPrimary else OnDarkTextPrimary.copy(alpha = 0.9f)
                                     )
-                                    if (!track.duration.isNull_or_empty()) {
+                                    if (!track.duration.isNullOrBlank()) {
                                         Text(
                                             text = track.duration!!,
                                             fontSize = 11.sp,
@@ -1347,5 +1351,3 @@ fun MusicAlbumPlaylistCard(
         }
     }
 }
-
-private fun String?.isNull_or_empty(): Boolean = this == null || this.trim().isEmpty()

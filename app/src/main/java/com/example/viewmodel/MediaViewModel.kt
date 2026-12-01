@@ -13,9 +13,10 @@ import kotlinx.coroutines.withContext
 @OptIn(FlowPreview::class)
 class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val sharedSearchEngine = com.example.network.MediaSearchEngine()
     private val repository: MediaRepository
     private val authRepository: AuthRepository
-    private val visualSearchEngine = com.example.network.VisualSearchEngine(com.example.network.MediaSearchEngine())
+    private val visualSearchEngine = com.example.network.VisualSearchEngine(sharedSearchEngine)
 
     val currentUser: StateFlow<User?>
     val allUsers: StateFlow<List<User>>
@@ -35,7 +36,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         val database = AppDatabase.getDatabase(application)
-        repository = MediaRepository(database.mediaDao())
+        repository = MediaRepository(database.mediaDao(), sharedSearchEngine)
         authRepository = AuthRepository(database.userDao())
 
         currentUser = authRepository.currentUser
@@ -103,9 +104,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Internet Search State
+    // Internet Search State (single-category only; All-Categories search removed)
     val internetSearchQuery = MutableStateFlow("")
-    val internetSearchCategory = MutableStateFlow<MediaType?>(MediaType.MOVIE)
+    val internetSearchCategory = MutableStateFlow(MediaType.MOVIE)
     val internetSearchMusicOption = MutableStateFlow(com.example.data.MusicSearchOption.ALBUM)
     private val _isSearching = MutableStateFlow(false)
     val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
@@ -114,15 +115,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val searchResults: StateFlow<List<SearchResultItem>> = _searchResults.asStateFlow()
 
     init {
-        // Debounce internet search
+        // Debounced search with collectLatest so new input immediately cancels in-flight HTTP calls
         viewModelScope.launch {
             combine(internetSearchQuery, internetSearchCategory, internetSearchMusicOption) { query, category, musicOption ->
                 Triple(query, category, musicOption)
-            }.debounce(300).collect { (query, category, musicOption) ->
+            }.debounce(300).collectLatest { (query, category, musicOption) ->
+                if (query.trim().isEmpty()) {
+                    _searchResults.value = emptyList()
+                    _isSearching.value = false
+                    return@collectLatest
+                }
                 _isSearching.value = true
-                val results = repository.searchInternetCatalog(query, category, musicOption)
-                _searchResults.value = results
-                _isSearching.value = false
+                try {
+                    val results = repository.searchInternetCatalog(query, category, musicOption)
+                    _searchResults.value = results
+                } finally {
+                    _isSearching.value = false
+                }
             }
         }
     }
@@ -161,7 +170,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         internetSearchQuery.value = query
     }
 
-    fun selectInternetSearchCategory(category: MediaType?) {
+    fun selectInternetSearchCategory(category: MediaType) {
         internetSearchCategory.value = category
     }
 
@@ -169,7 +178,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         internetSearchMusicOption.value = option
     }
 
-    fun startVisualSearch(bitmap: android.graphics.Bitmap, category: MediaType? = internetSearchCategory.value) {
+    fun startVisualSearch(
+        bitmap: android.graphics.Bitmap,
+        category: MediaType = internetSearchCategory.value
+    ) {
         _visualSearchUiState.value = VisualSearchUiState.Analyzing(bitmap)
         viewModelScope.launch {
             val result = visualSearchEngine.analyzeAndSearch(bitmap, category)
@@ -177,7 +189,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun reSearchVisualQuery(newQuery: String, bitmap: android.graphics.Bitmap, category: MediaType? = internetSearchCategory.value) {
+    fun reSearchVisualQuery(
+        newQuery: String,
+        bitmap: android.graphics.Bitmap,
+        category: MediaType = internetSearchCategory.value
+    ) {
+        _visualSearchUiState.value = VisualSearchUiState.Analyzing(bitmap)
         viewModelScope.launch {
             val results = repository.searchInternetCatalog(newQuery, category)
             _visualSearchUiState.value = VisualSearchUiState.Result(
@@ -185,7 +202,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     bitmap = bitmap,
                     recognizedText = newQuery,
                     extractedQuery = newQuery,
-                    matchedItems = results
+                    matchedItems = results,
+                    category = category
                 )
             )
         }
@@ -195,18 +213,42 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _visualSearchUiState.value = VisualSearchUiState.Idle
     }
 
-
     fun fetchTracksForSearchItem(itemId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val items = _searchResults.value.toMutableList()
-            val index = items.indexOfFirst { it.id == itemId }
-            if (index != -1) {
-                val item = items[index]
-                if (item.category == MediaType.MUSIC && item.tracksData == null) {
-                    val tracksData = repository.fetchAlbumTracks(item)
-                    if (tracksData != null) {
-                        items[index] = item.copy(tracksData = tracksData)
-                        _searchResults.value = items
+            val item = _searchResults.value.find { it.id == itemId } ?: return@launch
+            if (item.category == MediaType.MUSIC && item.tracksData == null) {
+                val tracksData = repository.fetchAlbumTracks(item)
+                if (tracksData != null) {
+                    _searchResults.update { list ->
+                        list.map { existing ->
+                            if (existing.id == itemId) existing.copy(tracksData = tracksData) else existing
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun fetchSeasonsForSearchItem(itemId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = _searchResults.value.find { it.id == itemId } ?: return@launch
+            if (item.category == MediaType.TV_SHOW && item.seasonsData == null) {
+                val seasonDetails = repository.fetchTvSeasons(item)
+                if (seasonDetails != null) {
+                    val (totalEpisodes, seasonsJson) = seasonDetails
+                    if (seasonsJson != null) {
+                        _searchResults.update { list ->
+                            list.map { existing ->
+                                if (existing.id == itemId) {
+                                    existing.copy(
+                                        totalProgress = if (totalEpisodes > 0) totalEpisodes else existing.totalProgress,
+                                        seasonsData = seasonsJson
+                                    )
+                                } else {
+                                    existing
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -221,13 +263,26 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val isMovie = searchItem.category == MediaType.MOVIE
             val initialTimesWatched = if (status == MediaStatus.COMPLETED) 1 else 0
-            val finalSeasonsData = searchItem.seasonsData ?: if ((searchItem.category == MediaType.TV_SHOW || searchItem.category == MediaType.ANIME) && searchItem.totalProgress > 0) {
-                TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(searchItem.totalProgress))
+
+            var resolvedSeasonsData = searchItem.seasonsData
+            var resolvedTotalProgress = searchItem.totalProgress
+            if (resolvedSeasonsData == null && searchItem.category == MediaType.TV_SHOW) {
+                val fetched = withContext(Dispatchers.IO) {
+                    repository.fetchTvSeasons(searchItem)
+                }
+                if (fetched != null) {
+                    resolvedTotalProgress = fetched.first
+                    resolvedSeasonsData = fetched.second
+                }
+            }
+
+            val finalSeasonsData = resolvedSeasonsData ?: if ((searchItem.category == MediaType.TV_SHOW || searchItem.category == MediaType.ANIME) && resolvedTotalProgress > 0) {
+                TvSeason.toJsonArray(TvSeason.generateDefaultSeasons(resolvedTotalProgress))
             } else null
 
             val parsedSeasons = TvSeason.parseList(finalSeasonsData)
-            val seasonEpisodeSum = if (parsedSeasons.isNotEmpty()) parsedSeasons.sumOf { it.episodeCount } else searchItem.totalProgress
-            val effectiveTotal = if (seasonEpisodeSum > 0) seasonEpisodeSum else searchItem.totalProgress
+            val seasonEpisodeSum = if (parsedSeasons.isNotEmpty()) parsedSeasons.sumOf { it.episodeCount } else resolvedTotalProgress
+            val effectiveTotal = if (seasonEpisodeSum > 0) seasonEpisodeSum else resolvedTotalProgress
 
             val computedProgress = when {
                 isMovie -> 0
@@ -501,151 +556,5 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 _authError.value = err.message ?: "Profile update failed."
             }
         }
-    }
-
-    private suspend fun seedStarterItems() {
-        val starters = listOf(
-            MediaItem(
-                id = "starter-dune2",
-                title = "Dune: Part Two",
-                category = MediaType.MOVIE,
-                status = MediaStatus.COMPLETED,
-                rating = 5.0f,
-                progress = 0,
-                totalProgress = 0,
-                releaseYear = "2024",
-                creator = "Denis Villeneuve",
-                genres = "Sci-Fi, Adventure",
-                synopsis = "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1000&auto=format&fit=crop",
-                isFavorite = true,
-                notes = "Visual masterpiece! The sound design was breathtaking."
-            ),
-            MediaItem(
-                id = "starter-arcane",
-                title = "Arcane",
-                category = MediaType.TV_SHOW,
-                status = MediaStatus.IN_PROGRESS,
-                rating = 4.9f,
-                progress = 12,
-                totalProgress = 18,
-                releaseYear = "2021",
-                creator = "Fortiche / Riot Games",
-                genres = "Animation, Sci-Fi",
-                synopsis = "Set in Piltover and Zaun, the story follows the origins of Vi and Jinx.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1000&auto=format&fit=crop",
-                isFavorite = true,
-                notes = "Season 2 episodes are incredible!"
-            ),
-            MediaItem(
-                id = "starter-eldenring",
-                title = "Elden Ring",
-                category = MediaType.GAME,
-                status = MediaStatus.IN_PROGRESS,
-                rating = 4.8f,
-                progress = 65,
-                totalProgress = 100,
-                releaseYear = "2022",
-                creator = "FromSoftware",
-                genres = "Action RPG, Open World",
-                synopsis = "Explore the Lands Between and become the Elden Lord.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1000&auto=format&fit=crop",
-                isFavorite = true,
-                notes = "Currently at Leyndell Royal Capital."
-            ),
-            MediaItem(
-                id = "starter-hailmary",
-                title = "Project Hail Mary",
-                category = MediaType.BOOK,
-                status = MediaStatus.IN_PROGRESS,
-                rating = 4.7f,
-                progress = 320,
-                totalProgress = 496,
-                releaseYear = "2021",
-                creator = "Andy Weir",
-                genres = "Sci-Fi, Hard Sci-Fi",
-                synopsis = "Ryland Grace is the sole survivor on a desperate mission to save humanity.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1000&auto=format&fit=crop",
-                isFavorite = false,
-                notes = "Rocky is such an amazing character!"
-            ),
-            MediaItem(
-                id = "starter-chainsawman",
-                title = "Chainsaw Man",
-                category = MediaType.MANGA,
-                status = MediaStatus.IN_PROGRESS,
-                rating = 4.8f,
-                progress = 145,
-                totalProgress = 170,
-                releaseYear = "2018",
-                creator = "Tatsuki Fujimoto",
-                genres = "Action, Horror",
-                synopsis = "Denji fuses with Pochita the Chainsaw Devil.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1000&auto=format&fit=crop",
-                isFavorite = false
-            ),
-            MediaItem(
-                id = "starter-fmab",
-                title = "Fullmetal Alchemist: Brotherhood",
-                category = MediaType.ANIME,
-                status = MediaStatus.COMPLETED,
-                rating = 5.0f,
-                progress = 64,
-                totalProgress = 64,
-                releaseYear = "2009",
-                creator = "Studio Bones",
-                genres = "Action, Fantasy",
-                synopsis = "Two alchemy-practicing brothers seek the Philosopher's Stone.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1000&auto=format&fit=crop",
-                isFavorite = true
-            ),
-            MediaItem(
-                id = "starter-abbeyroad",
-                title = "Abbey Road",
-                category = MediaType.MUSIC,
-                status = MediaStatus.COMPLETED,
-                rating = 5.0f,
-                progress = 17,
-                totalProgress = 17,
-                timesWatched = 12,
-                releaseYear = "1969",
-                creator = "The Beatles",
-                genres = "Rock, Pop Rock",
-                synopsis = "The eleventh studio album by the English rock band the Beatles, featuring Come Together, Something, and Here Comes the Sun.",
-                thumbnailUrl = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop",
-                backdropUrl = "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=1000&auto=format&fit=crop",
-                isFavorite = true,
-                tracksData = AlbumTrack.toJsonArray(
-                    listOf(
-                        AlbumTrack(1, "Come Together", "4:20", isFavorite = true),
-                        AlbumTrack(2, "Something", "3:03", isFavorite = true),
-                        AlbumTrack(3, "Maxwell's Silver Hammer", "3:27"),
-                        AlbumTrack(4, "Oh! Darling", "3:26"),
-                        AlbumTrack(5, "Octopus's Garden", "2:51"),
-                        AlbumTrack(6, "I Want You (She's So Heavy)", "7:47"),
-                        AlbumTrack(7, "Here Comes the Sun", "3:05", isFavorite = true),
-                        AlbumTrack(8, "Because", "2:45"),
-                        AlbumTrack(9, "You Never Give Me Your Money", "4:02"),
-                        AlbumTrack(10, "Sun King", "2:26"),
-                        AlbumTrack(11, "Mean Mr Mustard", "1:06"),
-                        AlbumTrack(12, "Polythene Pam", "1:12"),
-                        AlbumTrack(13, "She Came In Through the Bathroom Window", "1:57"),
-                        AlbumTrack(14, "Golden Slumbers", "1:31", isFavorite = true),
-                        AlbumTrack(15, "Carry That Weight", "1:36"),
-                        AlbumTrack(16, "The End", "2:20"),
-                        AlbumTrack(17, "Her Majesty", "0:23")
-                    )
-                ),
-                notes = "One of the greatest rock albums of all time. The medley on Side B is pure magic."
-            )
-        )
-
-        repository.insertMediaList(starters)
     }
 }

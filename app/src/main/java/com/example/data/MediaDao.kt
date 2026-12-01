@@ -12,15 +12,6 @@ interface MediaDao {
     @Query("SELECT * FROM media_items ORDER BY lastUpdated DESC")
     fun getAllMedia(): Flow<List<MediaItem>>
 
-    @Query("SELECT * FROM media_items WHERE category = :category ORDER BY lastUpdated DESC")
-    fun getMediaByCategory(category: MediaType): Flow<List<MediaItem>>
-
-    @Query("SELECT * FROM media_items WHERE status = :status ORDER BY lastUpdated DESC")
-    fun getMediaByStatus(status: MediaStatus): Flow<List<MediaItem>>
-
-    @Query("SELECT * FROM media_items WHERE category = :category AND status = :status ORDER BY lastUpdated DESC")
-    fun getMediaByCategoryAndStatus(category: MediaType, status: MediaStatus): Flow<List<MediaItem>>
-
     @Query("SELECT * FROM media_items WHERE isFavorite = 1 ORDER BY lastUpdated DESC")
     fun getFavoriteMedia(): Flow<List<MediaItem>>
 
@@ -47,7 +38,4 @@ interface MediaDao {
 
     @Query("DELETE FROM media_items")
     suspend fun deleteAllMedia()
-
-    @Query("SELECT * FROM media_items WHERE title LIKE '%' || :query || '%' OR creator LIKE '%' || :query || '%' ORDER BY lastUpdated DESC")
-    fun searchLocalMedia(query: String): Flow<List<MediaItem>>
 }
