@@ -491,17 +491,32 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun exportLibraryToCsv(): String {
-        val items = allMedia.value
+    fun exportLibraryToCsv(category: MediaType? = null): String {
+        val items = allMedia.value.let { list ->
+            if (category == null) list else list.filter { it.category == category }
+        }
         return CsvHelper.exportToCsv(items)
     }
 
-    suspend fun importCsvContent(csvText: String, targetCategory: MediaType? = null): CsvParseResult {
-        val result = CsvHelper.parseCsv(csvText, targetCategory)
-        if (result.items.isNotEmpty()) {
-            repository.insertMediaList(result.items)
+    fun exportCategoriesSeparately(): Map<MediaType, String> {
+        return CsvHelper.exportByCategory(allMedia.value)
+    }
+
+    fun previewImportCounts(parsedItems: List<MediaItem>): Pair<Int, Int> {
+        return MediaRepository.previewUpsertCounts(parsedItems, allMedia.value)
+    }
+
+    suspend fun importCsvContent(csvText: String, targetCategory: MediaType? = null): CsvImportResult {
+        val parseResult = withContext(Dispatchers.Default) {
+            CsvHelper.parseCsv(csvText, targetCategory)
         }
-        return result
+        if (parseResult.items.isEmpty()) {
+            return CsvImportResult(parseResult, addedCount = 0, updatedCount = 0)
+        }
+        val (added, updated) = withContext(Dispatchers.IO) {
+            repository.upsertImportedMedia(parseResult.items)
+        }
+        return CsvImportResult(parseResult, addedCount = added, updatedCount = updated)
     }
 
     fun getMediaByIdFlow(id: String): Flow<MediaItem?> {

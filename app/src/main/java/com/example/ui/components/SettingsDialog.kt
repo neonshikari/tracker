@@ -122,7 +122,7 @@ fun SettingsDialog(
                         SettingsItem(
                             icon = Icons.Default.SwapVert,
                             title = "Import & Export",
-                            subtitle = "Backup your library or import from CSV/JSON",
+                            subtitle = "Export or import full library & categories as .csv",
                             onClick = onOpenImportExport
                         )
                         SettingsItem(

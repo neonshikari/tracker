@@ -12,6 +12,9 @@ interface MediaDao {
     @Query("SELECT * FROM media_items ORDER BY lastUpdated DESC")
     fun getAllMedia(): Flow<List<MediaItem>>
 
+    @Query("SELECT * FROM media_items")
+    suspend fun getAllMediaDirect(): List<MediaItem>
+
     @Query("SELECT * FROM media_items WHERE isFavorite = 1 ORDER BY lastUpdated DESC")
     fun getFavoriteMedia(): Flow<List<MediaItem>>
 

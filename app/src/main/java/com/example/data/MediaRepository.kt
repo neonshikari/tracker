@@ -26,6 +26,69 @@ class MediaRepository(
         mediaDao.insertMediaList(updated)
     }
 
+    /**
+     * Merges imported items with existing library entries (matching by ID first,
+     * then by normalized category + title), returning Pair(addedCount, updatedCount).
+     */
+    suspend fun upsertImportedMedia(items: List<MediaItem>): Pair<Int, Int> {
+        if (items.isEmpty()) return 0 to 0
+        val existing = mediaDao.getAllMediaDirect()
+        val (resolved, counts) = mergeImportedItems(items, existing)
+        mediaDao.insertMediaList(resolved)
+        return counts
+    }
+
+    companion object {
+        fun previewUpsertCounts(
+            incoming: List<MediaItem>,
+            existing: List<MediaItem>
+        ): Pair<Int, Int> {
+            return mergeImportedItems(incoming, existing).second
+        }
+
+        fun mergeImportedItems(
+            incoming: List<MediaItem>,
+            existing: List<MediaItem>,
+            now: Long = System.currentTimeMillis()
+        ): Pair<List<MediaItem>, Pair<Int, Int>> {
+            val byId = existing.associateBy { it.id }.toMutableMap()
+            val byTitleCat = existing.associateBy {
+                CsvHelper.normalizedTitleCategoryKey(it.category, it.title)
+            }.toMutableMap()
+            val originalExistingIds = existing.mapTo(HashSet()) { it.id }
+            val updatedExistingIds = HashSet<String>()
+            val addedBatchIds = HashSet<String>()
+            val resolvedMap = LinkedHashMap<String, MediaItem>()
+
+            for (item in incoming) {
+                val titleCatKey = CsvHelper.normalizedTitleCategoryKey(item.category, item.title)
+                val match = byId[item.id] ?: byTitleCat[titleCatKey]
+                val finalItem = if (match != null) {
+                    val preservedAddedDate = if (match.addedDate > 0L) match.addedDate else item.addedDate
+                    item.copy(
+                        id = match.id,
+                        addedDate = preservedAddedDate,
+                        lastUpdated = now
+                    )
+                } else {
+                    item.copy(lastUpdated = now)
+                }
+
+                if (finalItem.id in originalExistingIds) {
+                    updatedExistingIds.add(finalItem.id)
+                } else {
+                    addedBatchIds.add(finalItem.id)
+                }
+
+                byId[finalItem.id] = finalItem
+                byTitleCat[CsvHelper.normalizedTitleCategoryKey(finalItem.category, finalItem.title)] = finalItem
+                resolvedMap[finalItem.id] = finalItem
+            }
+
+            return resolvedMap.values.toList() to (addedBatchIds.size to updatedExistingIds.size)
+        }
+    }
+
     suspend fun updateMedia(item: MediaItem) {
         mediaDao.updateMedia(item.copy(lastUpdated = System.currentTimeMillis()))
     }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,7 @@ fun HomeScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showVisualSearchDialog by remember { mutableStateOf(false) }
     var importExportTargetCategory by remember { mutableStateOf<MediaType?>(null) }
+    var importExportInitialTab by remember { mutableIntStateOf(0) }
 
     val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
 
@@ -113,9 +116,26 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-
-
-
+                        IconButton(
+                            onClick = {
+                                importExportTargetCategory = selectedCategory
+                                importExportInitialTab = 0
+                                showImportExportDialog = true
+                            },
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, DarkCardBorder, CircleShape)
+                                .testTag("home_import_export_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SwapVert,
+                                contentDescription = "Import and Export CSV",
+                                tint = OnDarkTextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
 
                         IconButton(
                             onClick = onNavigateToStats,
@@ -380,6 +400,7 @@ fun HomeScreen(
                                 OutlinedButton(
                                     onClick = {
                                         importExportTargetCategory = selectedCategory
+                                        importExportInitialTab = 1
                                         showImportExportDialog = true
                                     },
                                     border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder),
@@ -422,6 +443,7 @@ fun HomeScreen(
         ImportExportDialog(
             viewModel = viewModel,
             initialTargetCategory = importExportTargetCategory,
+            initialTab = importExportInitialTab,
             onDismiss = { showImportExportDialog = false }
         )
     }
@@ -431,6 +453,7 @@ fun HomeScreen(
             viewModel = viewModel,
             onOpenImportExport = {
                 importExportTargetCategory = null
+                importExportInitialTab = 0
                 showImportExportDialog = true
             },
             onDismiss = { showSettingsDialog = false }
