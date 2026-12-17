@@ -54,7 +54,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val selectedCategory = MutableStateFlow<MediaType?>(null) // null = All in library
-    val selectedStatus = MutableStateFlow<MediaStatus?>(null)     // null = All in library
+    val isViewingAllCollection = MutableStateFlow(false)    // true when "All Library" is opened from Collections list
+    val selectedStatus = MutableStateFlow<MediaStatus?>(null)     // null = All statuses
     val searchQuery = MutableStateFlow("")
     val selectedSortOption = MutableStateFlow<SortOption>(SortOption.DATE_ADDED)
     val sortDirection = MutableStateFlow<SortDirection>(SortDirection.DESCENDING)
@@ -138,9 +139,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectCategory(category: MediaType?) {
         selectedCategory.value = category
-        if (category == null) {
-            selectedStatus.value = null
-        }
+        isViewingAllCollection.value = false
+    }
+
+    fun openAllCollection() {
+        selectedCategory.value = null
+        isViewingAllCollection.value = true
+    }
+
+    fun returnToCollectionsDirectory() {
+        selectedCategory.value = null
+        isViewingAllCollection.value = false
     }
 
     fun selectStatus(status: MediaStatus?) {

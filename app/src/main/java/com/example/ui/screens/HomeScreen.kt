@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,20 +15,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -35,18 +34,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.MediaItem
-import com.example.data.MediaStatus
 import com.example.data.MediaType
 import com.example.ui.components.AuthDialog
-import com.example.ui.components.CategoryFilterRow
+import com.example.ui.components.CollectionBreadcrumbHeader
+import com.example.ui.components.FilterControlsBar
 import com.example.ui.components.ImportExportDialog
 import com.example.ui.components.MediaCard
-import com.example.ui.components.StatusFilterRow
-import com.example.ui.components.VisualSearchDialog
 import com.example.ui.components.SettingsDialog
+import com.example.ui.components.VerticalCollectionsList
+import com.example.ui.components.VisualSearchDialog
 import com.example.ui.theme.*
 import com.example.viewmodel.MediaViewModel
 
@@ -63,6 +63,7 @@ fun HomeScreen(
     val inProgressMedia by viewModel.inProgressMedia.collectAsStateWithLifecycle()
     val filteredMedia by viewModel.filteredMedia.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val isViewingAllCollection by viewModel.isViewingAllCollection.collectAsStateWithLifecycle()
     val selectedStatus by viewModel.selectedStatus.collectAsStateWithLifecycle()
     val selectedSortOption by viewModel.selectedSortOption.collectAsStateWithLifecycle()
     val sortDirection by viewModel.sortDirection.collectAsStateWithLifecycle()
@@ -79,15 +80,23 @@ fun HomeScreen(
     var importExportInitialTab by remember { mutableIntStateOf(0) }
 
     val isVisualSearchActive = showVisualSearchDialog || visualSearchUiState !is MediaViewModel.VisualSearchUiState.Idle
+    val isInsideCollection = selectedCategory != null || isViewingAllCollection
+    val showFilteredFeed = isInsideCollection || selectedStatus != null || searchQuery.isNotBlank()
+
+    BackHandler(enabled = isInsideCollection) {
+        viewModel.returnToCollectionsDirectory()
+    }
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkBackground)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -99,9 +108,9 @@ fun HomeScreen(
                             Text(
                                 text = "tracker",
                                 style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.ExtraLight,
+                                fontWeight = FontWeight.Bold,
                                 color = OnDarkTextPrimary,
-                                letterSpacing = (-1).sp
+                                letterSpacing = (-1.2).sp
                             )
                             Text(
                                 text = ".",
@@ -110,10 +119,17 @@ fun HomeScreen(
                                 color = PurplePrimary
                             )
                         }
+                        Text(
+                            text = "PERSONAL MEDIA JOURNAL",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            color = OnDarkTextMuted,
+                            letterSpacing = 1.6.sp
+                        )
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
@@ -123,93 +139,130 @@ fun HomeScreen(
                                 showImportExportDialog = true
                             },
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurface)
-                                .border(1.dp, DarkCardBorder, CircleShape)
+                                .size(48.dp)
                                 .testTag("home_import_export_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.SwapVert,
-                                contentDescription = "Import and Export CSV",
-                                tint = OnDarkTextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(DarkSurface)
+                                    .border(1.dp, DarkCardBorder, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SwapVert,
+                                    contentDescription = "Import and Export CSV",
+                                    tint = OnDarkTextSecondary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
 
                         IconButton(
                             onClick = onNavigateToStats,
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurface)
-                                .border(1.dp, DarkCardBorder, CircleShape)
+                                .size(48.dp)
+                                .testTag("home_stats_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.BarChart,
-                                contentDescription = "Analytics",
-                                tint = OnDarkTextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(DarkSurface)
+                                    .border(1.dp, DarkCardBorder, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BarChart,
+                                    contentDescription = "Analytics",
+                                    tint = OnDarkTextSecondary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
 
                         IconButton(
                             onClick = { showSettingsDialog = true },
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurface)
-                                .border(1.dp, DarkCardBorder, CircleShape)
+                                .size(48.dp)
+                                .testTag("home_settings_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = OnDarkTextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(DarkSurface)
+                                    .border(1.dp, DarkCardBorder, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Settings",
+                                    tint = OnDarkTextSecondary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
 
-                        // Account / Profile Button
-                        Box(
+                        IconButton(
+                            onClick = { showAuthDialog = true },
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurface)
-                                .border(1.5.dp, if (currentUser != null) PurplePrimary else DarkCardBorder, CircleShape)
-                                .clickable { showAuthDialog = true },
-                            contentAlignment = Alignment.Center
+                                .size(48.dp)
+                                .testTag("home_account_button")
                         ) {
-                            if (currentUser?.avatarUrl != null) {
-                                AsyncImage(
-                                    model = currentUser?.avatarUrl,
-                                    contentDescription = "User Account",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = "Account",
-                                    tint = OnDarkTextSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(DarkSurface)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = if (currentUser != null) PurplePrimary else DarkCardBorder,
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (currentUser?.avatarUrl != null) {
+                                    AsyncImage(
+                                        model = currentUser?.avatarUrl,
+                                        contentDescription = "User Account",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(CircleShape)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = "Account",
+                                        tint = OnDarkTextSecondary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-
-
             }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToSearch,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .testTag("home_discover_fab"),
+                shape = RoundedCornerShape(16.dp),
                 containerColor = PurplePrimary,
                 contentColor = Color.Black,
-                icon = { Icon(Icons.Default.Search, contentDescription = "Search") },
-                text = { Text("Search", fontWeight = FontWeight.Bold) }
+                icon = { Icon(Icons.Default.Search, contentDescription = "Discover Media") },
+                text = {
+                    Text(
+                        text = "Discover",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             )
         },
         containerColor = DarkBackground
@@ -218,65 +271,39 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 120.dp)
+            contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp)
         ) {
-            // Quick Stat Overview Header
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    StatBox(
-                        title = "Total",
-                        value = "${allMedia.size}",
-                        icon = Icons.Default.Bookmark,
-                        accentColor = PurplePrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatBox(
-                        title = "Active",
-                        value = "${inProgressMedia.size}",
-                        icon = Icons.Default.PlayArrow,
-                        accentColor = VioletSecondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatBox(
-                        title = "Done",
-                        value = "${allMedia.count { it.status == MediaStatus.COMPLETED }}",
-                        icon = Icons.Default.CheckCircle,
-                        accentColor = StatusCompleted,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // Active Track Section Header and Quick Carousel
-            if (inProgressMedia.isNotEmpty() && selectedStatus == null && selectedCategory == null) {
+            // Active Track Section Header and Quick Carousel (Only on Collections Directory when unfiltered)
+            if (inProgressMedia.isNotEmpty() && !showFilteredFeed) {
                 item {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Column(modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                .padding(horizontal = 18.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "ACTIVE TRACK",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = OnDarkTextMuted,
-                                letterSpacing = 1.5.sp
+                                letterSpacing = 1.6.sp
                             )
-                            Text(
-                                text = "IN PROGRESS",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PurplePrimary,
-                                letterSpacing = 1.sp
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = PurplePrimary.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, PurplePrimary.copy(alpha = 0.3f))
+                            ) {
+                                Text(
+                                    text = "${inProgressMedia.size} IN PROGRESS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 9.sp,
+                                    color = PurplePrimary,
+                                    letterSpacing = 1.sp,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
 
                         LazyRow(
@@ -295,138 +322,240 @@ fun HomeScreen(
                 }
             }
 
-            // Category & Status Filters and Sorting Options
+            // Always-visible Status & Sort By Dropdowns + Quick Library Search
             item {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    Text(
-                        text = "COLLECTIONS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = OnDarkTextMuted,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-
-                    CategoryFilterRow(
-                        selectedCategory = selectedCategory,
-                        onCategorySelected = { viewModel.selectCategory(it) }
-                    )
-
-                    if (selectedCategory != null) {
-                        StatusFilterRow(
-                            selectedStatus = selectedStatus,
-                            onStatusSelected = { viewModel.selectStatus(it) }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    com.example.ui.components.SortControlRow(
+                Column(modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+                    FilterControlsBar(
+                        selectedStatus = selectedStatus,
+                        onStatusSelected = { viewModel.selectStatus(it) },
                         selectedSortOption = selectedSortOption,
                         sortDirection = sortDirection,
                         onSortOptionSelected = { viewModel.selectSortOption(it) },
                         onToggleDirection = { viewModel.toggleSortDirection() }
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(
+                    // Editorial Library Filter Search Trigger
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { showSearchBar = !showSearchBar }
-                            .border(1.dp, DarkCardBorder, RoundedCornerShape(8.dp))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                            .testTag("home_search_toggle_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = DarkSurface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (showSearchBar || searchQuery.isNotBlank()) PurplePrimary.copy(alpha = 0.55f) else DarkCardBorder
+                        )
                     ) {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = OnDarkTextSecondary, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Search Tracked Media", color = OnDarkTextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = if (showSearchBar || searchQuery.isNotBlank()) PurplePrimary else OnDarkTextMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (searchQuery.isNotBlank()) "Filtering: \"$searchQuery\"" else "Filter tracked library...",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (searchQuery.isNotBlank()) OnDarkTextPrimary else OnDarkTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            if (searchQuery.isNotBlank()) {
+                                Text(
+                                    text = "${filteredMedia.size} found",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PurplePrimary
+                                )
+                            }
+                        }
                     }
 
                     AnimatedVisibility(visible = showSearchBar) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { viewModel.updateSearchQuery(it) },
-                            placeholder = { Text("Search your tracked media...", fontSize = 13.sp, color = OnDarkTextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = "Search by title, creator, or genre...",
+                                    fontSize = 13.sp,
+                                    color = OnDarkTextMuted
+                                )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { viewModel.updateSearchQuery("") },
+                                        modifier = Modifier.testTag("home_search_clear_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear library filter",
+                                            tint = OnDarkTextMuted
+                                        )
+                                    }
+                                }
+                            },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .testTag("home_search_input"),
+                            shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = PurplePrimary,
                                 unfocusedBorderColor = DarkCardBorder,
                                 focusedContainerColor = DarkSurface,
-                                unfocusedContainerColor = DarkSurface
+                                unfocusedContainerColor = DarkSurface,
+                                focusedTextColor = OnDarkTextPrimary,
+                                unfocusedTextColor = OnDarkTextPrimary
                             )
                         )
                     }
                 }
             }
 
-            // Main Media Cards List
-            if (filteredMedia.isEmpty()) {
+            if (!showFilteredFeed) {
+                // Vertical Collections List
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 40.dp, bottom = 40.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                    VerticalCollectionsList(
+                        allMedia = allMedia,
+                        onOpenAllCollection = { viewModel.openAllCollection() },
+                        onSelectCategory = { category -> viewModel.selectCategory(category) }
+                    )
+                }
+            } else {
+                // Breadcrumb back to Collections when drilled into a category or All Library
+                if (isInsideCollection) {
+                    item {
+                        CollectionBreadcrumbHeader(
+                            selectedCategory = selectedCategory,
+                            itemCount = filteredMedia.size,
+                            onBackToCollections = { viewModel.returnToCollectionsDirectory() },
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
+
+                // Filtered Media Cards List
+                if (filteredMedia.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            color = DarkSurface,
+                            border = BorderStroke(1.dp, DarkCardBorder)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = OnDarkTextMuted,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = if (allMedia.isEmpty()) "Your media collection is empty!" else "No items match your selected filters.",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = OnDarkTextSecondary
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        importExportTargetCategory = selectedCategory
-                                        importExportInitialTab = 1
-                                        showImportExportDialog = true
-                                    },
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder),
-                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkSurface)
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(PurplePrimary.copy(alpha = 0.12f))
+                                        .border(1.dp, PurplePrimary.copy(alpha = 0.3f), CircleShape),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "Import",
-                                        color = OnDarkTextSecondary
+                                    Icon(
+                                        imageVector = selectedCategory?.getIcon() ?: Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = selectedCategory?.color ?: PurplePrimary,
+                                        modifier = Modifier.size(26.dp)
                                     )
+                                }
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Text(
+                                    text = if (allMedia.isEmpty()) "Your shelf is empty" else "No matching items",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = OnDarkTextPrimary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (allMedia.isEmpty()) {
+                                        "Tap Discover below or import a .csv backup to populate this collection."
+                                    } else {
+                                        "Try adjusting the status filter or search query."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnDarkTextMuted
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (selectedStatus != null || searchQuery.isNotBlank()) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                viewModel.selectStatus(null)
+                                                viewModel.updateSearchQuery("")
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = BorderStroke(1.dp, DarkCardBorder),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkSurfaceVariant)
+                                        ) {
+                                            Text("Reset Filters", color = OnDarkTextPrimary)
+                                        }
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            importExportTargetCategory = selectedCategory
+                                            importExportInitialTab = 1
+                                            showImportExportDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("empty_state_import_button"),
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, PurplePrimary.copy(alpha = 0.5f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(containerColor = DarkSurfaceVariant)
+                                    ) {
+                                        Text("Import .CSV", color = PurplePrimary, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            } else {
-                items(filteredMedia, key = { it.id }) { item ->
-                    MediaCard(
-                        media = item,
-                        onClick = { onNavigateToDetail(item.id) },
-                        onIncrementProgress = { viewModel.incrementProgress(item.id) },
-                        onToggleFavorite = { viewModel.toggleFavorite(item.id) },
-                        onRatingChanged = { rating -> viewModel.updateRating(item.id, rating) },
-                        onIncrementTimesWatched = { viewModel.incrementTimesWatched(item.id) },
-                        onToggleTrackFavorite = { trackNum -> viewModel.toggleTrackFavorite(item.id, trackNum) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
+                } else {
+                    items(filteredMedia, key = { it.id }) { item ->
+                        MediaCard(
+                            media = item,
+                            onClick = { onNavigateToDetail(item.id) },
+                            onIncrementProgress = { viewModel.incrementProgress(item.id) },
+                            onToggleFavorite = { viewModel.toggleFavorite(item.id) },
+                            onRatingChanged = { rating -> viewModel.updateRating(item.id, rating) },
+                            onIncrementTimesWatched = { viewModel.incrementTimesWatched(item.id) },
+                            onToggleTrackFavorite = { trackNum -> viewModel.toggleTrackFavorite(item.id, trackNum) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }
@@ -468,74 +597,26 @@ fun HomeScreen(
     }
 }
 
-
-@Composable
-fun StatBox(
-    title: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp)),
-        color = DarkSurface
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(text = title, fontSize = 11.sp, color = OnDarkTextMuted)
-                Text(
-                    text = value,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnDarkTextPrimary
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun InProgressCarouselCard(
     media: MediaItem,
     onClick: () -> Unit,
     onIncrement: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier
-            .width(160.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .border(4.dp, media.status.color, RoundedCornerShape(14.dp))
+            .width(172.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        shape = RoundedCornerShape(16.dp),
+        color = DarkSurface,
+        border = BorderStroke(1.dp, media.status.color.copy(alpha = 0.5f))
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(106.dp)
                     .background(DarkBackground)
             ) {
                 if (!media.backdropUrl.isNullOrBlank() || !media.thumbnailUrl.isNullOrBlank()) {
@@ -548,26 +629,51 @@ fun InProgressCarouselCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = media.category.getIcon(),
+                            contentDescription = null,
+                            tint = media.category.color.copy(alpha = 0.6f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
 
-                // Category tag
                 Box(
                     modifier = Modifier
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(media.category.color)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    DarkSurface.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    color = media.category.color
                 ) {
                     Text(
                         text = media.category.displayName,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = Color.Black,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
 
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 val carouselDisplayTitle = if (media.category == MediaType.MUSIC && !media.creator.isNullOrEmpty()) {
                     "${media.creator} - ${media.title}"
                 } else {
@@ -575,6 +681,7 @@ fun InProgressCarouselCard(
                 }
                 Text(
                     text = carouselDisplayTitle,
+                    style = MaterialTheme.typography.titleSmall,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnDarkTextPrimary,
@@ -584,16 +691,16 @@ fun InProgressCarouselCard(
 
                 if (!media.releaseYear.isNullOrEmpty()) {
                     Text(
-                        text = media.releaseYear!!,
+                        text = media.releaseYear,
                         fontSize = 10.sp,
-                        color = OnDarkTextSecondary,
+                        color = OnDarkTextMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 1.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 if (media.category.hasProgressTracking) {
                     val seasons = if (media.category == MediaType.TV_SHOW || media.category == MediaType.ANIME) media.getSeasons() else emptyList()
@@ -613,7 +720,8 @@ fun InProgressCarouselCard(
                     ) {
                         Text(
                             text = progressDisplay,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
                             color = OnDarkTextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -622,17 +730,23 @@ fun InProgressCarouselCard(
 
                         IconButton(
                             onClick = onIncrement,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(media.category.color.copy(alpha = 0.2f))
+                            modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Increment",
-                                tint = media.category.color,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(media.category.color.copy(alpha = 0.18f))
+                                    .border(1.dp, media.category.color.copy(alpha = 0.4f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Increment",
+                                    tint = media.category.color,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 } else {
@@ -645,22 +759,31 @@ fun InProgressCarouselCard(
                             text = if (media.timesWatched > 0) "${media.timesWatched}x ${media.category.getTimesConsumedVerb()}" else "${media.category.getActionLabel()}ing",
                             fontSize = 11.sp,
                             color = media.category.color,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         IconButton(
                             onClick = onIncrement,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(media.category.color.copy(alpha = 0.2f))
+                            modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Add watch",
-                                tint = media.category.color,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(media.category.color.copy(alpha = 0.18f))
+                                    .border(1.dp, media.category.color.copy(alpha = 0.4f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Add watch",
+                                    tint = media.category.color,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 }

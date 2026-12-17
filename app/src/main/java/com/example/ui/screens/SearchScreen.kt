@@ -60,23 +60,39 @@ fun SearchScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkBackground)
-                    .padding(16.dp)
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = OnDarkTextPrimary
-                        )
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, DarkCardBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = OnDarkTextPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -224,10 +240,11 @@ fun SearchScreen(
 
                     Button(
                         onClick = { showVisualSearchDialog = true },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                     ) {
-                        Text("Scan", fontSize = 12.sp, color = OnDarkTextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Scan", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -343,13 +360,13 @@ fun SearchResultCard(
 ) {
     var showStatusPicker by remember { mutableStateOf(false) }
     
-    val borderColor = trackedItem?.status?.color?.copy(alpha = 0.8f) ?: DarkCardBorder
+    val borderColor = trackedItem?.status?.color?.copy(alpha = 0.65f) ?: DarkCardBorder
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .border(5.5.dp, borderColor, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.5.dp, borderColor, RoundedCornerShape(16.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
@@ -362,10 +379,11 @@ fun SearchResultCard(
             // Image Cover (Uncropped via ContentScale.Fit, empty space matches app theme background)
             Box(
                 modifier = Modifier
-                    .width(60.dp)
-                    .height(88.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(DarkBackground),
+                    .width(62.dp)
+                    .height(90.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DarkBackground)
+                    .border(1.dp, DarkCardBorder, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (!item.thumbnailUrl.isNullOrEmpty()) {
@@ -459,13 +477,13 @@ fun SearchResultCard(
                 Box {
                     Button(
                         onClick = { showStatusPicker = true },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = OnDarkTextPrimary, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Track", color = OnDarkTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Track", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     DropdownMenu(

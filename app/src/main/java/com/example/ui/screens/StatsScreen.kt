@@ -52,18 +52,37 @@ fun StatsScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkBackground)
-                    .padding(16.dp),
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnDarkTextPrimary)
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(DarkSurface)
+                                .border(1.dp, DarkCardBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = OnDarkTextPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -173,7 +192,8 @@ fun StatsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
+                    .border(1.dp, DarkCardBorder, RoundedCornerShape(18.dp)),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkSurface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -241,7 +261,8 @@ fun StatsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
+                    .border(1.dp, DarkCardBorder, RoundedCornerShape(18.dp)),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkSurface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -256,23 +277,47 @@ fun StatsScreen(
 
                     MediaStatus.entries.forEach { status ->
                         val count = allMedia.count { it.status == status }
-                        val pct = if (totalItems > 0) count.toFloat() / totalItems else 0f
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = status.displayName, color = status.color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(text = "$count items", color = OnDarkTextMuted, fontSize = 12.sp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(status.color)
+                                )
+                                Text(
+                                    text = status.displayName,
+                                    color = OnDarkTextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(
+                                text = "$count items",
+                                color = OnDarkTextMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(
+                modifier = Modifier
+                    .height(30.dp)
+                    .navigationBarsPadding()
+            )
         }
     }
 }
@@ -286,17 +331,24 @@ fun MetricCard(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, DarkCardBorder, RoundedCornerShape(14.dp)),
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, DarkCardBorder, RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
         color = DarkSurface
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(text = label, fontSize = 11.sp, color = OnDarkTextMuted)
-            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.sp,
+                color = OnDarkTextMuted
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = value,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.headlineMedium,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
                 color = accentColor
             )
         }

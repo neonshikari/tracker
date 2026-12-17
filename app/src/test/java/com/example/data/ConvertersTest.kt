@@ -46,4 +46,10 @@ class ConvertersTest {
         assertEquals("COMPLETED", converters.fromMediaStatus(MediaStatus.COMPLETED))
         assertEquals("PLAN_TO_WATCH", converters.fromMediaStatus(MediaStatus.PLAN_TO_WATCH))
     }
+
+    @Test
+    fun mediaStatus_untrackedRemoved_andLegacyMapsToPlanToWatch() {
+        assertEquals(false, MediaStatus.entries.any { it.name == "UNTRACKED" })
+        assertEquals(MediaStatus.PLAN_TO_WATCH, converters.toMediaStatus("UNTRACKED"))
+    }
 }

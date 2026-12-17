@@ -44,13 +44,13 @@ object ThemeManager {
                 CyanPrimary = Color(0xFF7E22CE)
             }
             AppTheme.DARK -> {
-                DarkBackground = Color(0xFF0A0A0A)
-                DarkSurface = Color(0xFF16181D)
-                DarkSurfaceVariant = Color(0xFF20232C)
-                DarkCardBorder = Color(0xFF2B2F3A)
-                OnDarkTextPrimary = Color(0xFFE2E2E2)
-                OnDarkTextSecondary = Color(0xFF94A3B8)
-                OnDarkTextMuted = Color(0xFF64748B)
+                DarkBackground = Color(0xFF090A0F)
+                DarkSurface = Color(0xFF13151C)
+                DarkSurfaceVariant = Color(0xFF1B1E28)
+                DarkCardBorder = Color(0xFF282C3A)
+                OnDarkTextPrimary = Color(0xFFF1F5F9)
+                OnDarkTextSecondary = Color(0xFFA0AEC0)
+                OnDarkTextMuted = Color(0xFF6B7280)
                 PurplePrimary = Color(0xFFA855F7)
                 CyanPrimary = Color(0xFFA855F7)
             }

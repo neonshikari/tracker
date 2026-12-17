@@ -78,7 +78,7 @@ fun DetailScreen(
                 title = searchItem.title,
                 originalTitle = searchItem.originalTitle,
                 category = searchItem.category,
-                status = MediaStatus.UNTRACKED,
+                status = MediaStatus.PLAN_TO_WATCH,
                 totalProgress = searchItem.totalProgress,
                 thumbnailUrl = searchItem.thumbnailUrl,
                 backdropUrl = searchItem.backdropUrl,
@@ -142,6 +142,9 @@ fun DetailScreen(
     )
 
     val currentMedia = categoryMediaList.getOrNull(pagerState.currentPage) ?: categoryMediaList[0]
+    val isCurrentMediaInLibrary = remember(allMedia, currentMedia.id) {
+        allMedia.any { it.id == currentMedia.id }
+    }
 
     val coroutineScope = rememberCoroutineScope()
     var showVaultInfoSheet by remember { mutableStateOf(false) }
@@ -154,19 +157,19 @@ fun DetailScreen(
     }
 
     val statusColor by animateColorAsState(
-        targetValue = currentMedia.status.color,
+        targetValue = if (isCurrentMediaInLibrary) currentMedia.status.color else PurplePrimary.copy(alpha = 0.5f),
         animationSpec = tween(400),
         label = "statusAmbientColor"
     )
 
     Scaffold(
-        containerColor = Color(0xFF07080D)
+        containerColor = DarkBackground
     ) { innerPadding ->
         Box(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFF07080D))
+                .background(DarkBackground)
         ) {
             // Bright Ambient Lighting matching the edge color of card (content status)
             Box(
@@ -255,17 +258,24 @@ fun DetailScreen(
                             .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // SLEEK MINIMALIST SWAPPABLE CARD (THICK EDGES, FULL UNBROKEN POSTER)
+                        val isPageInLibrary = remember(allMedia, pageMedia.id) {
+                            allMedia.any { it.id == pageMedia.id }
+                        }
+                        val cardBorderColor = if (isPageInLibrary) {
+                            pageMedia.status.color.copy(alpha = 0.75f)
+                        } else {
+                            DarkCardBorder
+                        }
                         Card(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(24.dp))
                                 .border(
-                                    width = 5.dp,
-                                    color = pageMedia.status.color,
+                                    width = 2.dp,
+                                    color = cardBorderColor,
                                     shape = RoundedCornerShape(24.dp)
                                 )
-                                .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = pageMedia.status.color.copy(alpha = 0.3f)),
+                                .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = cardBorderColor.copy(alpha = 0.25f)),
                             colors = CardDefaults.cardColors(containerColor = DarkSurface)
                         ) {
                             Column(
@@ -359,38 +369,57 @@ fun DetailScreen(
                                         }
                                     }
 
-                                    // Status Tag (Clickable Dropdown)
-                                    Box {
-                                        var cardStatusExpanded by remember { mutableStateOf(false) }
-                                        Surface(
-                                            onClick = { if (isPageMediaInLibrary) cardStatusExpanded = true },
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = pageMedia.status.color.copy(alpha = 0.2f),
-                                            border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.status.color)
-                                        ) {
-                                            Text(
-                                                text = pageMedia.status.displayName.uppercase(),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = pageMedia.status.color,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
-
-                                        DropdownMenu(
-                                            expanded = cardStatusExpanded,
-                                            onDismissRequest = { cardStatusExpanded = false },
-                                            modifier = Modifier.background(DarkSurfaceVariant)
-                                        ) {
-                                            MediaStatus.entries.forEach { status ->
-                                                DropdownMenuItem(
-                                                    text = { Text(status.displayName, color = status.color) },
-                                                    onClick = {
-                                                        viewModel.updateStatus(pageMedia.id, status)
-                                                        cardStatusExpanded = false
-                                                    }
+                                    // Status Tag (Clickable Dropdown if in library, Preview pill otherwise)
+                                    if (isPageMediaInLibrary) {
+                                        Box {
+                                            var cardStatusExpanded by remember { mutableStateOf(false) }
+                                            Surface(
+                                                onClick = { cardStatusExpanded = true },
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = pageMedia.status.color.copy(alpha = 0.18f),
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, pageMedia.status.color.copy(alpha = 0.7f))
+                                            ) {
+                                                Text(
+                                                    text = pageMedia.status.displayName.uppercase(),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = pageMedia.status.color,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                                 )
                                             }
+
+                                            DropdownMenu(
+                                                expanded = cardStatusExpanded,
+                                                onDismissRequest = { cardStatusExpanded = false },
+                                                modifier = Modifier
+                                                    .background(DarkSurfaceVariant)
+                                                    .border(1.dp, DarkCardBorder, RoundedCornerShape(10.dp))
+                                            ) {
+                                                MediaStatus.entries.forEach { status ->
+                                                    DropdownMenuItem(
+                                                        text = { Text(status.displayName, color = status.color) },
+                                                        onClick = {
+                                                            viewModel.updateStatus(pageMedia.id, status)
+                                                            cardStatusExpanded = false
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = DarkSurfaceVariant,
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, DarkCardBorder)
+                                        ) {
+                                            Text(
+                                                text = "PREVIEW",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = OnDarkTextSecondary,
+                                                letterSpacing = 0.8.sp,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -462,7 +491,7 @@ fun DetailScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = currentMedia.category.color,
-                                        contentColor = Color.White
+                                        contentColor = Color.Black
                                     )
                                 ) {
                                     Text(
@@ -476,7 +505,7 @@ fun DetailScreen(
                     }
                 }
 
-                // Bottom Action Bar (Replaces Swappable Swipe Helper)
+                // Bottom Action Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -487,9 +516,9 @@ fun DetailScreen(
                     IconButton(
                         onClick = onNavigateBack,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(DarkSurfaceVariant)
+                            .background(DarkSurface)
                             .border(1.dp, DarkCardBorder, CircleShape)
                     ) {
                         Icon(
@@ -518,9 +547,9 @@ fun DetailScreen(
                         IconButton(
                             onClick = { viewModel.toggleFavorite(currentMedia.id) },
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(DarkSurfaceVariant)
+                                .background(DarkSurface)
                                 .border(1.dp, DarkCardBorder, CircleShape)
                         ) {
                             Icon(
@@ -533,9 +562,9 @@ fun DetailScreen(
                         IconButton(
                             onClick = { showDeleteConfirm = true },
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(DarkSurfaceVariant)
+                                .background(DarkSurface)
                                 .border(1.dp, DarkCardBorder, CircleShape)
                         ) {
                             Icon(

@@ -11,6 +11,5 @@ enum class MediaStatus(
     PLAN_TO_WATCH("Planning", StatusPlanToWatch),
     COMPLETED("Completed", StatusCompleted),
     ON_HOLD("On Hold", StatusOnHold),
-    DROPPED("Dropped", StatusDropped),
-    UNTRACKED("Untracked", Color.Transparent)
+    DROPPED("Dropped", StatusDropped)
 }

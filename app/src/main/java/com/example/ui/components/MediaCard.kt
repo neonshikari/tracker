@@ -51,8 +51,8 @@ fun MediaCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .border(6.dp, statusColor, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.5.dp, statusColor.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -60,7 +60,7 @@ fun MediaCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,10 +69,11 @@ fun MediaCard(
                 // Thumbnail Poster Image (Uncropped via ContentScale.Fit, empty space matches app theme background)
                 Box(
                     modifier = Modifier
-                        .width(72.dp)
-                        .height(108.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(DarkBackground),
+                        .width(74.dp)
+                        .height(110.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(DarkBackground)
+                        .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (!media.thumbnailUrl.isNullOrEmpty()) {
